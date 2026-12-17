@@ -1,0 +1,54 @@
+{
+  "name": "pi-relay",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A pi extension that keeps a session on an orchestrator model and has it give each large, independent piece of a request to a child agent in a fresh context.",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-extension",
+    "subagents",
+    "orchestration"
+  ],
+  "license": "MIT",
+  "author": "Ahrav Dutta",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/relay/index.ts"
+    ]
+  },
+  "pi-subagents": {
+    "agents": [
+      "./agents"
+    ]
+  },
+  "files": [
+    "extensions",
+    "agents",
+    "README.md",
+    "LICENSE",
+    "package.json"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "bench": "node scripts/bench.mjs",
+    "eval": "node evals/run.mjs",
+    "eval:validate": "node evals/validate.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "@types/node": "^24",
+    "typescript": "^5.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahrav/pi-relay.git"
+  }
+}

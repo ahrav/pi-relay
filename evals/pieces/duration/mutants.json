@@ -1,0 +1,307 @@
+[
+ {
+  "id": "bug-round-down",
+  "kind": "seeded",
+  "rule": "P10",
+  "bug": "round-down",
+  "subtle": true
+ },
+ {
+  "id": "bug-duplicate-unit",
+  "kind": "seeded",
+  "rule": "P8",
+  "bug": "duplicate-unit",
+  "subtle": true
+ },
+ {
+  "id": "bug-negative-zero",
+  "kind": "seeded",
+  "rule": "P11",
+  "bug": "negative-zero",
+  "subtle": true
+ },
+ {
+  "id": "bug-space-after-sign",
+  "kind": "seeded",
+  "rule": "P3",
+  "bug": "space-after-sign",
+  "subtle": true
+ },
+ {
+  "id": "bug-format-negative-zero",
+  "kind": "seeded",
+  "rule": "F3",
+  "bug": "format-negative-zero",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-neq-eq-L13",
+  "kind": "neq-eq",
+  "line": 13,
+  "original": "\tif (typeof text !== \"string\") throw new TypeError(\"duration must be a string\");",
+  "mutated": "\tif (typeof text === \"string\") throw new TypeError(\"duration must be a string\");",
+  "failedChecks": 42,
+  "subtle": false
+ },
+ {
+  "id": "auto-02-eq-neq-L15",
+  "kind": "eq-neq",
+  "line": 15,
+  "original": "\tif (rest === \"\") throw new SyntaxError(\"empty duration\");",
+  "mutated": "\tif (rest !== \"\") throw new SyntaxError(\"empty duration\");",
+  "failedChecks": 20,
+  "subtle": false
+ },
+ {
+  "id": "auto-03-eq-neq-L17",
+  "kind": "eq-neq",
+  "line": 17,
+  "original": "\tif (rest[0] === \"+\" || rest[0] === \"-\") {",
+  "mutated": "\tif (rest[0] === \"+\" || rest[0] !== \"-\") {",
+  "failedChecks": 19,
+  "subtle": false
+ },
+ {
+  "id": "auto-04-eq-neq-L17",
+  "kind": "eq-neq",
+  "line": 17,
+  "original": "\tif (rest[0] === \"+\" || rest[0] === \"-\") {",
+  "mutated": "\tif (rest[0] !== \"+\" || rest[0] === \"-\") {",
+  "failedChecks": 15,
+  "subtle": false
+ },
+ {
+  "id": "auto-05-or-and-L17",
+  "kind": "or-and",
+  "line": 17,
+  "original": "\tif (rest[0] === \"+\" || rest[0] === \"-\") {",
+  "mutated": "\tif (rest[0] === \"+\" && rest[0] === \"-\") {",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-06-eq-neq-L18",
+  "kind": "eq-neq",
+  "line": 18,
+  "original": "\t\tif (rest[0] === \"-\") sign = -1;",
+  "mutated": "\t\tif (rest[0] !== \"-\") sign = -1;",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-07-false-true-L24",
+  "kind": "false-true",
+  "line": 24,
+  "original": "\tlet sawFraction = false;",
+  "mutated": "\tlet sawFraction = true;",
+  "failedChecks": 20,
+  "subtle": false
+ },
+ {
+  "id": "auto-08-lt-lte-L27",
+  "kind": "lt-lte",
+  "line": 27,
+  "original": "\twhile (position < rest.length) {",
+  "mutated": "\twhile (position <= rest.length) {",
+  "failedChecks": 20,
+  "subtle": false
+ },
+ {
+  "id": "auto-09-gt-gte-L28",
+  "kind": "gt-gte",
+  "line": 28,
+  "original": "\t\tif (count > 0) {",
+  "mutated": "\t\tif (count >= 0) {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-or-and-L29",
+  "kind": "or-and",
+  "line": 29,
+  "original": "\t\t\twhile (rest[position] === \" \" || rest[position] === \"\\t\") position++;",
+  "mutated": "\t\t\twhile (rest[position] === \" \" && rest[position] === \"\\t\") position++;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-11-drop-guard-L33",
+  "kind": "drop-guard",
+  "line": 33,
+  "original": "\t\tif (!match) throw new SyntaxError(`invalid duration at offset ${position}`);",
+  "mutated": "",
+  "failedChecks": 14,
+  "subtle": true
+ },
+ {
+  "id": "auto-12-drop-not-L33",
+  "kind": "drop-not",
+  "line": 33,
+  "original": "\t\tif (!match) throw new SyntaxError(`invalid duration at offset ${position}`);",
+  "mutated": "\t\tif (match) throw new SyntaxError(`invalid duration at offset ${position}`);",
+  "failedChecks": 31,
+  "subtle": false
+ },
+ {
+  "id": "auto-13-drop-guard-L34",
+  "kind": "drop-guard",
+  "line": 34,
+  "original": "\t\tif (sawFraction) throw new SyntaxError(\"only the last segment may have a fraction\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-14-drop-guard-L36",
+  "kind": "drop-guard",
+  "line": 36,
+  "original": "\t\tif (rank <= lastRank) throw new SyntaxError(\"units must be in descending order\");",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-15-lte-lt-L36",
+  "kind": "lte-lt",
+  "line": 36,
+  "original": "\t\tif (rank <= lastRank) throw new SyntaxError(\"units must be in descending order\");",
+  "mutated": "\t\tif (rank < lastRank) throw new SyntaxError(\"units must be in descending order\");",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-16-neq-eq-L38",
+  "kind": "neq-eq",
+  "line": 38,
+  "original": "\t\tif (match[2] !== undefined) sawFraction = true;",
+  "mutated": "\t\tif (match[2] === undefined) sawFraction = true;",
+  "failedChecks": 7,
+  "subtle": false
+ },
+ {
+  "id": "auto-17-true-false-L38",
+  "kind": "true-false",
+  "line": 38,
+  "original": "\t\tif (match[2] !== undefined) sawFraction = true;",
+  "mutated": "\t\tif (match[2] !== undefined) sawFraction = false;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-18-eq-neq-L39",
+  "kind": "eq-neq",
+  "line": 39,
+  "original": "\t\ttotal += Number(match[2] === undefined ? match[1] : `${match[1]}.${match[2]}`) * SIZE.get(match[3]);",
+  "mutated": "\t\ttotal += Number(match[2] !== undefined ? match[1] : `${match[1]}.${match[2]}`) * SIZE.get(match[3]);",
+  "failedChecks": 18,
+  "subtle": false
+ },
+ {
+  "id": "auto-19-drop-guard-L43",
+  "kind": "drop-guard",
+  "line": 43,
+  "original": "\tif (count === 0) throw new SyntaxError(\"duration has no segment\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-20-eq-neq-L43",
+  "kind": "eq-neq",
+  "line": 43,
+  "original": "\tif (count === 0) throw new SyntaxError(\"duration has no segment\");",
+  "mutated": "\tif (count !== 0) throw new SyntaxError(\"duration has no segment\");",
+  "failedChecks": 21,
+  "subtle": false
+ },
+ {
+  "id": "auto-21-drop-guard-L45",
+  "kind": "drop-guard",
+  "line": 45,
+  "original": "\tif (magnitude > Number.MAX_SAFE_INTEGER) throw new RangeError(\"duration is too large\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-22-gt-gte-L45",
+  "kind": "gt-gte",
+  "line": 45,
+  "original": "\tif (magnitude > Number.MAX_SAFE_INTEGER) throw new RangeError(\"duration is too large\");",
+  "mutated": "\tif (magnitude >= Number.MAX_SAFE_INTEGER) throw new RangeError(\"duration is too large\");",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-23-eq-neq-L47",
+  "kind": "eq-neq",
+  "line": 47,
+  "original": "\treturn value === 0 ? 0 : value;",
+  "mutated": "\treturn value !== 0 ? 0 : value;",
+  "failedChecks": 17,
+  "subtle": false
+ },
+ {
+  "id": "auto-24-drop-guard-L51",
+  "kind": "drop-guard",
+  "line": 51,
+  "original": "\tif (typeof ms !== \"number\") throw new TypeError(\"duration must be a number\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-25-neq-eq-L51",
+  "kind": "neq-eq",
+  "line": 51,
+  "original": "\tif (typeof ms !== \"number\") throw new TypeError(\"duration must be a number\");",
+  "mutated": "\tif (typeof ms === \"number\") throw new TypeError(\"duration must be a number\");",
+  "failedChecks": 14,
+  "subtle": false
+ },
+ {
+  "id": "auto-26-drop-guard-L52",
+  "kind": "drop-guard",
+  "line": 52,
+  "original": "\tif (!Number.isSafeInteger(ms)) throw new RangeError(\"duration must be a safe integer\");",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-27-drop-not-L52",
+  "kind": "drop-not",
+  "line": 52,
+  "original": "\tif (!Number.isSafeInteger(ms)) throw new RangeError(\"duration must be a safe integer\");",
+  "mutated": "\tif (Number.isSafeInteger(ms)) throw new RangeError(\"duration must be a safe integer\");",
+  "failedChecks": 12,
+  "subtle": false
+ },
+ {
+  "id": "auto-28-drop-guard-L53",
+  "kind": "drop-guard",
+  "line": 53,
+  "original": "\tif (ms === 0) return \"0ms\";",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-29-eq-neq-L53",
+  "kind": "eq-neq",
+  "line": 53,
+  "original": "\tif (ms === 0) return \"0ms\";",
+  "mutated": "\tif (ms !== 0) return \"0ms\";",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-30-gt-gte-L58",
+  "kind": "gt-gte",
+  "line": 58,
+  "original": "\t\tif (count > 0) {",
+  "mutated": "\t\tif (count >= 0) {",
+  "failedChecks": 4,
+  "subtle": false
+ }
+]

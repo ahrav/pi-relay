@@ -1,0 +1,631 @@
+[
+ {
+  "id": "bug-lone-cr-line-count",
+  "kind": "seeded",
+  "rule": "P8",
+  "bug": "lone-cr-line-count",
+  "subtle": true
+ },
+ {
+  "id": "bug-unterminated-line",
+  "kind": "seeded",
+  "rule": "P8",
+  "bug": "unterminated-line",
+  "subtle": true
+ },
+ {
+  "id": "bug-edge-space-not-quoted",
+  "kind": "seeded",
+  "rule": "S3",
+  "bug": "edge-space-not-quoted",
+  "subtle": true
+ },
+ {
+  "id": "bug-bom-kept",
+  "kind": "seeded",
+  "rule": "P2",
+  "bug": "bom-kept",
+  "subtle": true
+ },
+ {
+  "id": "bug-short-record-accepted",
+  "kind": "seeded",
+  "rule": "P11",
+  "bug": "short-record-accepted",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-eq-neq-L10",
+  "kind": "eq-neq",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter !== '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 76,
+  "subtle": false
+ },
+ {
+  "id": "auto-02-eq-neq-L10",
+  "kind": "eq-neq",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter !== \"\\n\") {",
+  "failedChecks": 76,
+  "subtle": false
+ },
+ {
+  "id": "auto-03-eq-neq-L10",
+  "kind": "eq-neq",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter !== \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 75,
+  "subtle": false
+ },
+ {
+  "id": "auto-04-neq-eq-L10",
+  "kind": "neq-eq",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length === 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 77,
+  "subtle": false
+ },
+ {
+  "id": "auto-05-neq-eq-L10",
+  "kind": "neq-eq",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter === \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 75,
+  "subtle": false
+ },
+ {
+  "id": "auto-06-or-and-L10",
+  "kind": "or-and",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' && delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-07-or-and-L10",
+  "kind": "or-and",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" && delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-08-or-and-L10",
+  "kind": "or-and",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" && delimiter === \"\\n\") {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-09-or-and-L10",
+  "kind": "or-and",
+  "line": 10,
+  "original": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 || delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "mutated": "\tif (typeof delimiter !== \"string\" || delimiter.length !== 1 && delimiter === '\"' || delimiter === \"\\r\" || delimiter === \"\\n\") {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-neq-eq-L17",
+  "kind": "neq-eq",
+  "line": 17,
+  "original": "\tif (typeof text !== \"string\") throw new TypeError(\"text must be a string\");",
+  "mutated": "\tif (typeof text === \"string\") throw new TypeError(\"text must be a string\");",
+  "failedChecks": 61,
+  "subtle": false
+ },
+ {
+  "id": "auto-11-eq-neq-L20",
+  "kind": "eq-neq",
+  "line": 20,
+  "original": "\tlet index = text.charCodeAt(0) === 0xfeff ? 1 : 0;",
+  "mutated": "\tlet index = text.charCodeAt(0) !== 0xfeff ? 1 : 0;",
+  "failedChecks": 39,
+  "subtle": false
+ },
+ {
+  "id": "auto-12-lt-lte-L26",
+  "kind": "lt-lte",
+  "line": 26,
+  "original": "\twhile (index < length) {",
+  "mutated": "\twhile (index <= length) {",
+  "failedChecks": 14,
+  "subtle": false
+ },
+ {
+  "id": "auto-13-eq-neq-L28",
+  "kind": "eq-neq",
+  "line": 28,
+  "original": "\t\tif (text[index] === '\"') {",
+  "mutated": "\t\tif (text[index] !== '\"') {",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-14-eq-neq-L34",
+  "kind": "eq-neq",
+  "line": 34,
+  "original": "\t\t\t\tif (char === '\"') {",
+  "mutated": "\t\t\t\tif (char !== '\"') {",
+  "failedChecks": 21,
+  "subtle": false
+ },
+ {
+  "id": "auto-15-eq-neq-L35",
+  "kind": "eq-neq",
+  "line": 35,
+  "original": "\t\t\t\t\tif (text[index + 1] === '\"') {",
+  "mutated": "\t\t\t\t\tif (text[index + 1] !== '\"') {",
+  "failedChecks": 19,
+  "subtle": false
+ },
+ {
+  "id": "auto-16-plus-minus-L35",
+  "kind": "plus-minus",
+  "line": 35,
+  "original": "\t\t\t\t\tif (text[index + 1] === '\"') {",
+  "mutated": "\t\t\t\t\tif (text[index - 1] === '\"') {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-17-eq-neq-L43",
+  "kind": "eq-neq",
+  "line": 43,
+  "original": "\t\t\t\tif (char === \"\\r\") {",
+  "mutated": "\t\t\t\tif (char !== \"\\r\") {",
+  "failedChecks": 20,
+  "subtle": false
+ },
+ {
+  "id": "auto-18-eq-neq-L44",
+  "kind": "eq-neq",
+  "line": 44,
+  "original": "\t\t\t\t\tif (text[index + 1] === \"\\n\") {",
+  "mutated": "\t\t\t\t\tif (text[index + 1] !== \"\\n\") {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-19-plus-minus-L44",
+  "kind": "plus-minus",
+  "line": 44,
+  "original": "\t\t\t\t\tif (text[index + 1] === \"\\n\") {",
+  "mutated": "\t\t\t\t\tif (text[index - 1] === \"\\n\") {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-20-eq-neq-L54",
+  "kind": "eq-neq",
+  "line": 54,
+  "original": "\t\t\t\tif (char === \"\\n\") line++;",
+  "mutated": "\t\t\t\tif (char !== \"\\n\") line++;",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-21-and-or-L58",
+  "kind": "and-or",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" || text[index] !== \"\\n\") {",
+  "failedChecks": 18,
+  "subtle": false
+ },
+ {
+  "id": "auto-22-and-or-L58",
+  "kind": "and-or",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index < length && text[index] !== delimiter || text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 18,
+  "subtle": false
+ },
+ {
+  "id": "auto-23-and-or-L58",
+  "kind": "and-or",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index < length || text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 18,
+  "subtle": false
+ },
+ {
+  "id": "auto-24-lt-lte-L58",
+  "kind": "lt-lte",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index <= length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-25-neq-eq-L58",
+  "kind": "neq-eq",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index < length && text[index] !== delimiter && text[index] === \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-26-neq-eq-L58",
+  "kind": "neq-eq",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index < length && text[index] === delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 15,
+  "subtle": false
+ },
+ {
+  "id": "auto-27-neq-eq-L58",
+  "kind": "neq-eq",
+  "line": 58,
+  "original": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\tif (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] === \"\\n\") {",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-28-lt-lte-L62",
+  "kind": "lt-lte",
+  "line": 62,
+  "original": "\t\t\twhile (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\twhile (index <= length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 15,
+  "subtle": false
+ },
+ {
+  "id": "auto-29-neq-eq-L62",
+  "kind": "neq-eq",
+  "line": 62,
+  "original": "\t\t\twhile (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\twhile (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] === \"\\n\") {",
+  "failedChecks": 39,
+  "subtle": false
+ },
+ {
+  "id": "auto-30-neq-eq-L62",
+  "kind": "neq-eq",
+  "line": 62,
+  "original": "\t\t\twhile (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\twhile (index < length && text[index] === delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 40,
+  "subtle": false
+ },
+ {
+  "id": "auto-31-neq-eq-L62",
+  "kind": "neq-eq",
+  "line": 62,
+  "original": "\t\t\twhile (index < length && text[index] !== delimiter && text[index] !== \"\\r\" && text[index] !== \"\\n\") {",
+  "mutated": "\t\t\twhile (index < length && text[index] !== delimiter && text[index] === \"\\r\" && text[index] !== \"\\n\") {",
+  "failedChecks": 39,
+  "subtle": false
+ },
+ {
+  "id": "auto-32-drop-guard-L63",
+  "kind": "drop-guard",
+  "line": 63,
+  "original": "\t\t\t\tif (text[index] === '\"') throw new CsvError(\"quote inside an unquoted field\", line);",
+  "mutated": "",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-33-eq-neq-L63",
+  "kind": "eq-neq",
+  "line": 63,
+  "original": "\t\t\t\tif (text[index] === '\"') throw new CsvError(\"quote inside an unquoted field\", line);",
+  "mutated": "\t\t\t\tif (text[index] !== '\"') throw new CsvError(\"quote inside an unquoted field\", line);",
+  "failedChecks": 37,
+  "subtle": false
+ },
+ {
+  "id": "auto-34-eq-neq-L69",
+  "kind": "eq-neq",
+  "line": 69,
+  "original": "\t\tif (text[index] === delimiter) {",
+  "mutated": "\t\tif (text[index] !== delimiter) {",
+  "failedChecks": 42,
+  "subtle": false
+ },
+ {
+  "id": "auto-35-drop-guard-L71",
+  "kind": "drop-guard",
+  "line": 71,
+  "original": "\t\t\tif (index < length) continue;",
+  "mutated": "",
+  "failedChecks": 29,
+  "subtle": false
+ },
+ {
+  "id": "auto-36-lt-lte-L71",
+  "kind": "lt-lte",
+  "line": 71,
+  "original": "\t\t\tif (index < length) continue;",
+  "mutated": "\t\t\tif (index <= length) continue;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-37-and-or-L77",
+  "kind": "and-or",
+  "line": 77,
+  "original": "\t\tindex += text[index] === \"\\r\" && text[index + 1] === \"\\n\" ? 2 : 1;",
+  "mutated": "\t\tindex += text[index] === \"\\r\" || text[index + 1] === \"\\n\" ? 2 : 1;",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-38-eq-neq-L77",
+  "kind": "eq-neq",
+  "line": 77,
+  "original": "\t\tindex += text[index] === \"\\r\" && text[index + 1] === \"\\n\" ? 2 : 1;",
+  "mutated": "\t\tindex += text[index] === \"\\r\" && text[index + 1] !== \"\\n\" ? 2 : 1;",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-39-eq-neq-L77",
+  "kind": "eq-neq",
+  "line": 77,
+  "original": "\t\tindex += text[index] === \"\\r\" && text[index + 1] === \"\\n\" ? 2 : 1;",
+  "mutated": "\t\tindex += text[index] !== \"\\r\" && text[index + 1] === \"\\n\" ? 2 : 1;",
+  "failedChecks": 11,
+  "subtle": true
+ },
+ {
+  "id": "auto-40-plus-minus-L77",
+  "kind": "plus-minus",
+  "line": 77,
+  "original": "\t\tindex += text[index] === \"\\r\" && text[index + 1] === \"\\n\" ? 2 : 1;",
+  "mutated": "\t\tindex += text[index] === \"\\r\" && text[index - 1] === \"\\n\" ? 2 : 1;",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-41-drop-guard-L82",
+  "kind": "drop-guard",
+  "line": 82,
+  "original": "\tif (options.header !== true) return records;",
+  "mutated": "",
+  "failedChecks": 29,
+  "subtle": false
+ },
+ {
+  "id": "auto-42-neq-eq-L82",
+  "kind": "neq-eq",
+  "line": 82,
+  "original": "\tif (options.header !== true) return records;",
+  "mutated": "\tif (options.header === true) return records;",
+  "failedChecks": 38,
+  "subtle": false
+ },
+ {
+  "id": "auto-43-true-false-L82",
+  "kind": "true-false",
+  "line": 82,
+  "original": "\tif (options.header !== true) return records;",
+  "mutated": "\tif (options.header !== false) return records;",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-44-drop-guard-L83",
+  "kind": "drop-guard",
+  "line": 83,
+  "original": "\tif (records.length === 0) return [];",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-45-eq-neq-L83",
+  "kind": "eq-neq",
+  "line": 83,
+  "original": "\tif (records.length === 0) return [];",
+  "mutated": "\tif (records.length !== 0) return [];",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-46-drop-guard-L85",
+  "kind": "drop-guard",
+  "line": 85,
+  "original": "\tif (new Set(names).size !== names.length) throw new CsvError(\"duplicate name in the header\", recordLines[0]);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-47-neq-eq-L85",
+  "kind": "neq-eq",
+  "line": 85,
+  "original": "\tif (new Set(names).size !== names.length) throw new CsvError(\"duplicate name in the header\", recordLines[0]);",
+  "mutated": "\tif (new Set(names).size === names.length) throw new CsvError(\"duplicate name in the header\", recordLines[0]);",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-48-drop-guard-L87",
+  "kind": "drop-guard",
+  "line": 87,
+  "original": "\t\tif (fields.length !== names.length) throw new CsvError(\"record does not match the header\", recordLines[position + 1]);",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-49-neq-eq-L87",
+  "kind": "neq-eq",
+  "line": 87,
+  "original": "\t\tif (fields.length !== names.length) throw new CsvError(\"record does not match the header\", recordLines[position + 1]);",
+  "mutated": "\t\tif (fields.length === names.length) throw new CsvError(\"record does not match the header\", recordLines[position + 1]);",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-50-plus-minus-L87",
+  "kind": "plus-minus",
+  "line": 87,
+  "original": "\t\tif (fields.length !== names.length) throw new CsvError(\"record does not match the header\", recordLines[position + 1]);",
+  "mutated": "\t\tif (fields.length !== names.length) throw new CsvError(\"record does not match the header\", recordLines[position - 1]);",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-51-drop-guard-L93",
+  "kind": "drop-guard",
+  "line": 93,
+  "original": "\tif (value === null || value === undefined) return \"\";",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-52-eq-neq-L93",
+  "kind": "eq-neq",
+  "line": 93,
+  "original": "\tif (value === null || value === undefined) return \"\";",
+  "mutated": "\tif (value !== null || value === undefined) return \"\";",
+  "failedChecks": 17,
+  "subtle": false
+ },
+ {
+  "id": "auto-53-eq-neq-L93",
+  "kind": "eq-neq",
+  "line": 93,
+  "original": "\tif (value === null || value === undefined) return \"\";",
+  "mutated": "\tif (value === null || value !== undefined) return \"\";",
+  "failedChecks": 17,
+  "subtle": false
+ },
+ {
+  "id": "auto-54-or-and-L93",
+  "kind": "or-and",
+  "line": 93,
+  "original": "\tif (value === null || value === undefined) return \"\";",
+  "mutated": "\tif (value === null && value === undefined) return \"\";",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-55-drop-guard-L102",
+  "kind": "drop-guard",
+  "line": 102,
+  "original": "\tif (value instanceof Date) return value.toISOString();",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-56-or-and-L107",
+  "kind": "or-and",
+  "line": 107,
+  "original": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "mutated": "\tconst needsQuotes = text.includes(delimiter) && text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "failedChecks": 5,
+  "subtle": false
+ },
+ {
+  "id": "auto-57-or-and-L107",
+  "kind": "or-and",
+  "line": 107,
+  "original": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "mutated": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") && text.startsWith(\" \") || text.endsWith(\" \");",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-58-or-and-L107",
+  "kind": "or-and",
+  "line": 107,
+  "original": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "mutated": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") && text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-59-or-and-L107",
+  "kind": "or-and",
+  "line": 107,
+  "original": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "mutated": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") && text.endsWith(\" \");",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-60-or-and-L107",
+  "kind": "or-and",
+  "line": 107,
+  "original": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') || text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "mutated": "\tconst needsQuotes = text.includes(delimiter) || text.includes('\"') && text.includes(\"\\r\") || text.includes(\"\\n\") || text.startsWith(\" \") || text.endsWith(\" \");",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-61-drop-not-L112",
+  "kind": "drop-not",
+  "line": 112,
+  "original": "\tif (!Array.isArray(rows)) throw new TypeError(\"rows must be an array\");",
+  "mutated": "\tif (Array.isArray(rows)) throw new TypeError(\"rows must be an array\");",
+  "failedChecks": 17,
+  "subtle": false
+ },
+ {
+  "id": "auto-62-and-or-L115",
+  "kind": "and-or",
+  "line": 115,
+  "original": "\tif (eol !== \"\\n\" && eol !== \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "mutated": "\tif (eol !== \"\\n\" || eol !== \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "failedChecks": 19,
+  "subtle": false
+ },
+ {
+  "id": "auto-63-drop-guard-L115",
+  "kind": "drop-guard",
+  "line": 115,
+  "original": "\tif (eol !== \"\\n\" && eol !== \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-64-neq-eq-L115",
+  "kind": "neq-eq",
+  "line": 115,
+  "original": "\tif (eol !== \"\\n\" && eol !== \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "mutated": "\tif (eol !== \"\\n\" && eol === \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-65-neq-eq-L115",
+  "kind": "neq-eq",
+  "line": 115,
+  "original": "\tif (eol !== \"\\n\" && eol !== \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "mutated": "\tif (eol === \"\\n\" && eol !== \"\\r\\n\") throw new RangeError('eol must be \"\\\\n\" or \"\\\\r\\\\n\"');",
+  "failedChecks": 19,
+  "subtle": false
+ },
+ {
+  "id": "auto-66-drop-not-L118",
+  "kind": "drop-not",
+  "line": 118,
+  "original": "\t\tif (!Array.isArray(row)) throw new TypeError(\"each row must be an array\");",
+  "mutated": "\t\tif (Array.isArray(row)) throw new TypeError(\"each row must be an array\");",
+  "failedChecks": 14,
+  "subtle": false
+ }
+]

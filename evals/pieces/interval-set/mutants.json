@@ -1,0 +1,487 @@
+[
+ {
+  "id": "bug-touching-not-merged",
+  "kind": "seeded",
+  "rule": "N1",
+  "bug": "touching-not-merged",
+  "subtle": true
+ },
+ {
+  "id": "bug-intersects-touching",
+  "kind": "seeded",
+  "rule": "M5",
+  "bug": "intersects-touching",
+  "subtle": true
+ },
+ {
+  "id": "bug-contains-empty",
+  "kind": "seeded",
+  "rule": "I3",
+  "bug": "contains-empty",
+  "subtle": true
+ },
+ {
+  "id": "bug-to-array-alias",
+  "kind": "seeded",
+  "rule": "M7",
+  "bug": "to-array-alias",
+  "subtle": true
+ },
+ {
+  "id": "bug-intersection-empty-interval",
+  "kind": "seeded",
+  "rule": "N2",
+  "bug": "intersection-empty-interval",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-drop-guard-L2",
+  "kind": "drop-guard",
+  "line": 2,
+  "original": "\tif (typeof value !== \"number\") throw new TypeError(\"bounds must be numbers\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-02-neq-eq-L2",
+  "kind": "neq-eq",
+  "line": 2,
+  "original": "\tif (typeof value !== \"number\") throw new TypeError(\"bounds must be numbers\");",
+  "mutated": "\tif (typeof value === \"number\") throw new TypeError(\"bounds must be numbers\");",
+  "failedChecks": 45,
+  "subtle": false
+ },
+ {
+  "id": "auto-03-drop-guard-L3",
+  "kind": "drop-guard",
+  "line": 3,
+  "original": "\tif (!Number.isSafeInteger(value)) throw new RangeError(\"bounds must be safe integers\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-04-drop-not-L3",
+  "kind": "drop-not",
+  "line": 3,
+  "original": "\tif (!Number.isSafeInteger(value)) throw new RangeError(\"bounds must be safe integers\");",
+  "mutated": "\tif (Number.isSafeInteger(value)) throw new RangeError(\"bounds must be safe integers\");",
+  "failedChecks": 43,
+  "subtle": false
+ },
+ {
+  "id": "auto-05-drop-guard-L9",
+  "kind": "drop-guard",
+  "line": 9,
+  "original": "\tif (start > end) throw new RangeError(\"start must not be greater than end\");",
+  "mutated": "",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-06-gt-gte-L9",
+  "kind": "gt-gte",
+  "line": 9,
+  "original": "\tif (start > end) throw new RangeError(\"start must not be greater than end\");",
+  "mutated": "\tif (start >= end) throw new RangeError(\"start must not be greater than end\");",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-07-drop-guard-L20",
+  "kind": "drop-guard",
+  "line": 20,
+  "original": "\t\tif (!(other instanceof IntervalSet)) throw new TypeError(\"argument must be an IntervalSet\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-08-drop-not-L20",
+  "kind": "drop-not",
+  "line": 20,
+  "original": "\t\tif (!(other instanceof IntervalSet)) throw new TypeError(\"argument must be an IntervalSet\");",
+  "mutated": "\t\tif ((other instanceof IntervalSet)) throw new TypeError(\"argument must be an IntervalSet\");",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-09-drop-guard-L25",
+  "kind": "drop-guard",
+  "line": 25,
+  "original": "\t\tif (start === end) return this;",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-eq-neq-L25",
+  "kind": "eq-neq",
+  "line": 25,
+  "original": "\t\tif (start === end) return this;",
+  "mutated": "\t\tif (start !== end) return this;",
+  "failedChecks": 35,
+  "subtle": false
+ },
+ {
+  "id": "auto-11-false-true-L29",
+  "kind": "false-true",
+  "line": 29,
+  "original": "\t\tlet placed = false;",
+  "mutated": "\t\tlet placed = true;",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-12-lt-lte-L31",
+  "kind": "lt-lte",
+  "line": 31,
+  "original": "\t\t\tif (b < low) {",
+  "mutated": "\t\t\tif (b <= low) {",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-13-gt-gte-L33",
+  "kind": "gt-gte",
+  "line": 33,
+  "original": "\t\t\t} else if (a > high) {",
+  "mutated": "\t\t\t} else if (a >= high) {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-14-drop-not-L34",
+  "kind": "drop-not",
+  "line": 34,
+  "original": "\t\t\t\tif (!placed) {",
+  "mutated": "\t\t\t\tif (placed) {",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-15-true-false-L36",
+  "kind": "true-false",
+  "line": 36,
+  "original": "\t\t\t\t\tplaced = true;",
+  "mutated": "\t\t\t\t\tplaced = false;",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-16-min-max-L40",
+  "kind": "min-max",
+  "line": 40,
+  "original": "\t\t\t\tlow = Math.min(low, a);",
+  "mutated": "\t\t\t\tlow = Math.max(low, a);",
+  "failedChecks": 10,
+  "subtle": false
+ },
+ {
+  "id": "auto-17-max-min-L41",
+  "kind": "max-min",
+  "line": 41,
+  "original": "\t\t\t\thigh = Math.max(high, b);",
+  "mutated": "\t\t\t\thigh = Math.min(high, b);",
+  "failedChecks": 10,
+  "subtle": false
+ },
+ {
+  "id": "auto-18-drop-not-L44",
+  "kind": "drop-not",
+  "line": 44,
+  "original": "\t\tif (!placed) out.push([low, high]);",
+  "mutated": "\t\tif (placed) out.push([low, high]);",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-19-drop-guard-L51",
+  "kind": "drop-guard",
+  "line": 51,
+  "original": "\t\tif (start === end) return this;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-20-eq-neq-L51",
+  "kind": "eq-neq",
+  "line": 51,
+  "original": "\t\tif (start === end) return this;",
+  "mutated": "\t\tif (start !== end) return this;",
+  "failedChecks": 10,
+  "subtle": false
+ },
+ {
+  "id": "auto-21-or-and-L54",
+  "kind": "or-and",
+  "line": 54,
+  "original": "\t\t\tif (b <= start || a >= end) {",
+  "mutated": "\t\t\tif (b <= start && a >= end) {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-22-lt-lte-L58",
+  "kind": "lt-lte",
+  "line": 58,
+  "original": "\t\t\tif (a < start) out.push([a, start]);",
+  "mutated": "\t\t\tif (a <= start) out.push([a, start]);",
+  "failedChecks": 3,
+  "subtle": false
+ },
+ {
+  "id": "auto-23-gt-gte-L59",
+  "kind": "gt-gte",
+  "line": 59,
+  "original": "\t\t\tif (b > end) out.push([end, b]);",
+  "mutated": "\t\t\tif (b >= end) out.push([end, b]);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-24-and-or-L67",
+  "kind": "and-or",
+  "line": 67,
+  "original": "\t\treturn this.#items.some(([a, b]) => a <= value && value < b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a <= value || value < b);",
+  "failedChecks": 3,
+  "subtle": false
+ },
+ {
+  "id": "auto-25-lt-lte-L67",
+  "kind": "lt-lte",
+  "line": 67,
+  "original": "\t\treturn this.#items.some(([a, b]) => a <= value && value < b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a <= value && value <= b);",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-26-lte-lt-L67",
+  "kind": "lte-lt",
+  "line": 67,
+  "original": "\t\treturn this.#items.some(([a, b]) => a <= value && value < b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a < value && value < b);",
+  "failedChecks": 2,
+  "subtle": false
+ },
+ {
+  "id": "auto-27-drop-guard-L72",
+  "kind": "drop-guard",
+  "line": 72,
+  "original": "\t\tif (start === end) return false;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-28-eq-neq-L72",
+  "kind": "eq-neq",
+  "line": 72,
+  "original": "\t\tif (start === end) return false;",
+  "mutated": "\t\tif (start !== end) return false;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-29-false-true-L72",
+  "kind": "false-true",
+  "line": 72,
+  "original": "\t\tif (start === end) return false;",
+  "mutated": "\t\tif (start === end) return true;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-30-and-or-L73",
+  "kind": "and-or",
+  "line": 73,
+  "original": "\t\treturn this.#items.some(([a, b]) => a < end && start < b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a < end || start < b);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-31-lt-lte-L73",
+  "kind": "lt-lte",
+  "line": 73,
+  "original": "\t\treturn this.#items.some(([a, b]) => a < end && start < b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a < end && start <= b);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-32-lt-lte-L73",
+  "kind": "lt-lte",
+  "line": 73,
+  "original": "\t\treturn this.#items.some(([a, b]) => a < end && start < b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a <= end && start < b);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-33-drop-guard-L78",
+  "kind": "drop-guard",
+  "line": 78,
+  "original": "\t\tif (start === end) return true;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-34-eq-neq-L78",
+  "kind": "eq-neq",
+  "line": 78,
+  "original": "\t\tif (start === end) return true;",
+  "mutated": "\t\tif (start !== end) return true;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-35-true-false-L78",
+  "kind": "true-false",
+  "line": 78,
+  "original": "\t\tif (start === end) return true;",
+  "mutated": "\t\tif (start === end) return false;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-36-and-or-L79",
+  "kind": "and-or",
+  "line": 79,
+  "original": "\t\treturn this.#items.some(([a, b]) => a <= start && end <= b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a <= start || end <= b);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-37-lte-lt-L79",
+  "kind": "lte-lt",
+  "line": 79,
+  "original": "\t\treturn this.#items.some(([a, b]) => a <= start && end <= b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a < start && end <= b);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-38-lte-lt-L79",
+  "kind": "lte-lt",
+  "line": 79,
+  "original": "\t\treturn this.#items.some(([a, b]) => a <= start && end <= b);",
+  "mutated": "\t\treturn this.#items.some(([a, b]) => a <= start && end < b);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-39-eq-neq-L95",
+  "kind": "eq-neq",
+  "line": 95,
+  "original": "\t\treturn this.#items.length === 0;",
+  "mutated": "\t\treturn this.#items.length !== 0;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-40-max-min-L110",
+  "kind": "max-min",
+  "line": 110,
+  "original": "\t\t\t\tconst low = Math.max(a, c);",
+  "mutated": "\t\t\t\tconst low = Math.min(a, c);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-41-min-max-L111",
+  "kind": "min-max",
+  "line": 111,
+  "original": "\t\t\t\tconst high = Math.min(b, d);",
+  "mutated": "\t\t\t\tconst high = Math.max(b, d);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-42-lt-lte-L112",
+  "kind": "lt-lte",
+  "line": 112,
+  "original": "\t\t\t\tif (low < high) out.#items.push([low, high]);",
+  "mutated": "\t\t\t\tif (low <= high) out.#items.push([low, high]);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-43-drop-guard-L131",
+  "kind": "drop-guard",
+  "line": 131,
+  "original": "\t\tif (!(other instanceof IntervalSet) || other.#items.length !== this.#items.length) return false;",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-44-drop-not-L131",
+  "kind": "drop-not",
+  "line": 131,
+  "original": "\t\tif (!(other instanceof IntervalSet) || other.#items.length !== this.#items.length) return false;",
+  "mutated": "\t\tif ((other instanceof IntervalSet) || other.#items.length !== this.#items.length) return false;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-45-false-true-L131",
+  "kind": "false-true",
+  "line": 131,
+  "original": "\t\tif (!(other instanceof IntervalSet) || other.#items.length !== this.#items.length) return false;",
+  "mutated": "\t\tif (!(other instanceof IntervalSet) || other.#items.length !== this.#items.length) return true;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-46-neq-eq-L131",
+  "kind": "neq-eq",
+  "line": 131,
+  "original": "\t\tif (!(other instanceof IntervalSet) || other.#items.length !== this.#items.length) return false;",
+  "mutated": "\t\tif (!(other instanceof IntervalSet) || other.#items.length === this.#items.length) return false;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-47-or-and-L131",
+  "kind": "or-and",
+  "line": 131,
+  "original": "\t\tif (!(other instanceof IntervalSet) || other.#items.length !== this.#items.length) return false;",
+  "mutated": "\t\tif (!(other instanceof IntervalSet) && other.#items.length !== this.#items.length) return false;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-48-and-or-L132",
+  "kind": "and-or",
+  "line": 132,
+  "original": "\t\treturn this.#items.every(([a, b], index) => a === other.#items[index][0] && b === other.#items[index][1]);",
+  "mutated": "\t\treturn this.#items.every(([a, b], index) => a === other.#items[index][0] || b === other.#items[index][1]);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-49-eq-neq-L132",
+  "kind": "eq-neq",
+  "line": 132,
+  "original": "\t\treturn this.#items.every(([a, b], index) => a === other.#items[index][0] && b === other.#items[index][1]);",
+  "mutated": "\t\treturn this.#items.every(([a, b], index) => a !== other.#items[index][0] && b === other.#items[index][1]);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-50-eq-neq-L132",
+  "kind": "eq-neq",
+  "line": 132,
+  "original": "\t\treturn this.#items.every(([a, b], index) => a === other.#items[index][0] && b === other.#items[index][1]);",
+  "mutated": "\t\treturn this.#items.every(([a, b], index) => a === other.#items[index][0] && b !== other.#items[index][1]);",
+  "failedChecks": 1,
+  "subtle": true
+ }
+]

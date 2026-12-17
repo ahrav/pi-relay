@@ -1,0 +1,946 @@
+[
+ {
+  "id": "bug-numeric-above-alpha",
+  "kind": "seeded",
+  "rule": "O4",
+  "bug": "numeric-above-alpha",
+  "subtle": true
+ },
+ {
+  "id": "bug-caret-zero-zero",
+  "kind": "seeded",
+  "rule": "R8",
+  "bug": "caret-zero-zero",
+  "subtle": true
+ },
+ {
+  "id": "bug-prerelease-tuple",
+  "kind": "seeded",
+  "rule": "R10",
+  "bug": "prerelease-tuple",
+  "subtle": true
+ },
+ {
+  "id": "bug-lte-partial",
+  "kind": "seeded",
+  "rule": "R6",
+  "bug": "lte-partial",
+  "subtle": true
+ },
+ {
+  "id": "bug-numeric-leading-zero",
+  "kind": "seeded",
+  "rule": "V3",
+  "bug": "numeric-leading-zero",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-drop-guard-L9",
+  "kind": "drop-guard",
+  "line": 9,
+  "original": "\tif (!Number.isSafeInteger(value)) throw new SyntaxError(`number is too large: ${digits}`);",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-02-drop-not-L9",
+  "kind": "drop-not",
+  "line": 9,
+  "original": "\tif (!Number.isSafeInteger(value)) throw new SyntaxError(`number is too large: ${digits}`);",
+  "mutated": "\tif (Number.isSafeInteger(value)) throw new SyntaxError(`number is too large: ${digits}`);",
+  "failedChecks": 64,
+  "subtle": false
+ },
+ {
+  "id": "auto-03-drop-guard-L14",
+  "kind": "drop-guard",
+  "line": 14,
+  "original": "\tif (typeof version !== \"string\") throw new TypeError(\"version must be a string\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-04-neq-eq-L14",
+  "kind": "neq-eq",
+  "line": 14,
+  "original": "\tif (typeof version !== \"string\") throw new TypeError(\"version must be a string\");",
+  "mutated": "\tif (typeof version === \"string\") throw new TypeError(\"version must be a string\");",
+  "failedChecks": 92,
+  "subtle": false
+ },
+ {
+  "id": "auto-05-drop-guard-L16",
+  "kind": "drop-guard",
+  "line": 16,
+  "original": "\tif (!match) throw new SyntaxError(`invalid version: ${version}`);",
+  "mutated": "",
+  "failedChecks": 12,
+  "subtle": true
+ },
+ {
+  "id": "auto-06-drop-not-L16",
+  "kind": "drop-not",
+  "line": 16,
+  "original": "\tif (!match) throw new SyntaxError(`invalid version: ${version}`);",
+  "mutated": "\tif (match) throw new SyntaxError(`invalid version: ${version}`);",
+  "failedChecks": 74,
+  "subtle": false
+ },
+ {
+  "id": "auto-07-eq-neq-L17",
+  "kind": "eq-neq",
+  "line": 17,
+  "original": "\tconst prerelease = (match[4] === undefined ? [] : match[4].split(\".\")).map((identifier) => {",
+  "mutated": "\tconst prerelease = (match[4] !== undefined ? [] : match[4].split(\".\")).map((identifier) => {",
+  "failedChecks": 78,
+  "subtle": false
+ },
+ {
+  "id": "auto-08-drop-guard-L18",
+  "kind": "drop-guard",
+  "line": 18,
+  "original": "\t\tif (!/^\\d+$/.test(identifier)) return identifier;",
+  "mutated": "",
+  "failedChecks": 22,
+  "subtle": true
+ },
+ {
+  "id": "auto-09-and-or-L19",
+  "kind": "and-or",
+  "line": 19,
+  "original": "\t\tif (identifier.length > 1 && identifier[0] === \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "mutated": "\t\tif (identifier.length > 1 || identifier[0] === \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-drop-guard-L19",
+  "kind": "drop-guard",
+  "line": 19,
+  "original": "\t\tif (identifier.length > 1 && identifier[0] === \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-11-eq-neq-L19",
+  "kind": "eq-neq",
+  "line": 19,
+  "original": "\t\tif (identifier.length > 1 && identifier[0] === \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "mutated": "\t\tif (identifier.length > 1 && identifier[0] !== \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-12-gt-gte-L19",
+  "kind": "gt-gte",
+  "line": 19,
+  "original": "\t\tif (identifier.length > 1 && identifier[0] === \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "mutated": "\t\tif (identifier.length >= 1 && identifier[0] === \"0\") throw new SyntaxError(`invalid version: ${version}`);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-13-eq-neq-L27",
+  "kind": "eq-neq",
+  "line": 27,
+  "original": "\t\tbuild: match[5] === undefined ? [] : match[5].split(\".\"),",
+  "mutated": "\t\tbuild: match[5] !== undefined ? [] : match[5].split(\".\"),",
+  "failedChecks": 72,
+  "subtle": false
+ },
+ {
+  "id": "auto-14-drop-guard-L33",
+  "kind": "drop-guard",
+  "line": 33,
+  "original": "\t\tif (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;",
+  "mutated": "",
+  "failedChecks": 32,
+  "subtle": false
+ },
+ {
+  "id": "auto-15-neq-eq-L33",
+  "kind": "neq-eq",
+  "line": 33,
+  "original": "\t\tif (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;",
+  "mutated": "\t\tif (a[key] === b[key]) return a[key] < b[key] ? -1 : 1;",
+  "failedChecks": 43,
+  "subtle": false
+ },
+ {
+  "id": "auto-16-eq-neq-L37",
+  "kind": "eq-neq",
+  "line": 37,
+  "original": "\tif (left.length === 0 || right.length === 0) {",
+  "mutated": "\tif (left.length !== 0 || right.length === 0) {",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-17-eq-neq-L37",
+  "kind": "eq-neq",
+  "line": 37,
+  "original": "\tif (left.length === 0 || right.length === 0) {",
+  "mutated": "\tif (left.length === 0 || right.length !== 0) {",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-18-or-and-L37",
+  "kind": "or-and",
+  "line": 37,
+  "original": "\tif (left.length === 0 || right.length === 0) {",
+  "mutated": "\tif (left.length === 0 && right.length === 0) {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-19-drop-guard-L38",
+  "kind": "drop-guard",
+  "line": 38,
+  "original": "\t\tif (left.length === right.length) return 0;",
+  "mutated": "",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-20-eq-neq-L38",
+  "kind": "eq-neq",
+  "line": 38,
+  "original": "\t\tif (left.length === right.length) return 0;",
+  "mutated": "\t\tif (left.length !== right.length) return 0;",
+  "failedChecks": 11,
+  "subtle": true
+ },
+ {
+  "id": "auto-21-eq-neq-L39",
+  "kind": "eq-neq",
+  "line": 39,
+  "original": "\t\treturn left.length === 0 ? 1 : -1;",
+  "mutated": "\t\treturn left.length !== 0 ? 1 : -1;",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-22-lt-lte-L41",
+  "kind": "lt-lte",
+  "line": 41,
+  "original": "\tfor (let index = 0; index < Math.min(left.length, right.length); index++) {",
+  "mutated": "\tfor (let index = 0; index <= Math.min(left.length, right.length); index++) {",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-23-min-max-L41",
+  "kind": "min-max",
+  "line": 41,
+  "original": "\tfor (let index = 0; index < Math.min(left.length, right.length); index++) {",
+  "mutated": "\tfor (let index = 0; index < Math.max(left.length, right.length); index++) {",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-24-drop-guard-L44",
+  "kind": "drop-guard",
+  "line": 44,
+  "original": "\t\tif (x === y) continue;",
+  "mutated": "",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-25-eq-neq-L44",
+  "kind": "eq-neq",
+  "line": 44,
+  "original": "\t\tif (x === y) continue;",
+  "mutated": "\t\tif (x !== y) continue;",
+  "failedChecks": 11,
+  "subtle": true
+ },
+ {
+  "id": "auto-26-eq-neq-L45",
+  "kind": "eq-neq",
+  "line": 45,
+  "original": "\t\tconst xNumeric = typeof x === \"number\";",
+  "mutated": "\t\tconst xNumeric = typeof x !== \"number\";",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-27-eq-neq-L46",
+  "kind": "eq-neq",
+  "line": 46,
+  "original": "\t\tconst yNumeric = typeof y === \"number\";",
+  "mutated": "\t\tconst yNumeric = typeof y !== \"number\";",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-28-drop-guard-L47",
+  "kind": "drop-guard",
+  "line": 47,
+  "original": "\t\tif (xNumeric !== yNumeric) return xNumeric ? -1 : 1;",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-29-neq-eq-L47",
+  "kind": "neq-eq",
+  "line": 47,
+  "original": "\t\tif (xNumeric !== yNumeric) return xNumeric ? -1 : 1;",
+  "mutated": "\t\tif (xNumeric === yNumeric) return xNumeric ? -1 : 1;",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-30-drop-guard-L50",
+  "kind": "drop-guard",
+  "line": 50,
+  "original": "\tif (left.length === right.length) return 0;",
+  "mutated": "",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-31-eq-neq-L50",
+  "kind": "eq-neq",
+  "line": 50,
+  "original": "\tif (left.length === right.length) return 0;",
+  "mutated": "\tif (left.length !== right.length) return 0;",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-32-drop-guard-L64",
+  "kind": "drop-guard",
+  "line": 64,
+  "original": "\tif (VERSION.test(text)) return { full: true, version: parse(text) };",
+  "mutated": "",
+  "failedChecks": 15,
+  "subtle": true
+ },
+ {
+  "id": "auto-33-true-false-L64",
+  "kind": "true-false",
+  "line": 64,
+  "original": "\tif (VERSION.test(text)) return { full: true, version: parse(text) };",
+  "mutated": "\tif (VERSION.test(text)) return { full: false, version: parse(text) };",
+  "failedChecks": 24,
+  "subtle": false
+ },
+ {
+  "id": "auto-34-drop-guard-L66",
+  "kind": "drop-guard",
+  "line": 66,
+  "original": "\tif (!match) throw new SyntaxError(`invalid version in range: ${text}`);",
+  "mutated": "",
+  "failedChecks": 11,
+  "subtle": true
+ },
+ {
+  "id": "auto-35-drop-not-L66",
+  "kind": "drop-not",
+  "line": 66,
+  "original": "\tif (!match) throw new SyntaxError(`invalid version in range: ${text}`);",
+  "mutated": "\tif (match) throw new SyntaxError(`invalid version in range: ${text}`);",
+  "failedChecks": 32,
+  "subtle": false
+ },
+ {
+  "id": "auto-36-eq-neq-L67",
+  "kind": "eq-neq",
+  "line": 67,
+  "original": "\tconst parts = [match[1], match[2], match[3]].map((part) => (part === undefined || /^[xX*]$/.test(part) ? null : safeNumber(part)));",
+  "mutated": "\tconst parts = [match[1], match[2], match[3]].map((part) => (part !== undefined || /^[xX*]$/.test(part) ? null : safeNumber(part)));",
+  "failedChecks": 22,
+  "subtle": false
+ },
+ {
+  "id": "auto-37-or-and-L67",
+  "kind": "or-and",
+  "line": 67,
+  "original": "\tconst parts = [match[1], match[2], match[3]].map((part) => (part === undefined || /^[xX*]$/.test(part) ? null : safeNumber(part)));",
+  "mutated": "\tconst parts = [match[1], match[2], match[3]].map((part) => (part === undefined && /^[xX*]$/.test(part) ? null : safeNumber(part)));",
+  "failedChecks": 21,
+  "subtle": false
+ },
+ {
+  "id": "auto-38-and-or-L68",
+  "kind": "and-or",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null || parts[2] !== null)) {",
+  "failedChecks": 20,
+  "subtle": false
+ },
+ {
+  "id": "auto-39-and-or-L68",
+  "kind": "and-or",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] === null || parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "failedChecks": 15,
+  "subtle": true
+ },
+ {
+  "id": "auto-40-eq-neq-L68",
+  "kind": "eq-neq",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] !== null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-41-eq-neq-L68",
+  "kind": "eq-neq",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] !== null && parts[2] !== null)) {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-42-neq-eq-L68",
+  "kind": "neq-eq",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] === null)) {",
+  "failedChecks": 21,
+  "subtle": false
+ },
+ {
+  "id": "auto-43-neq-eq-L68",
+  "kind": "neq-eq",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] === null && parts[1] === null) || (parts[1] === null && parts[2] !== null)) {",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-44-or-and-L68",
+  "kind": "or-and",
+  "line": 68,
+  "original": "\tif ((parts[0] === null && parts[1] !== null) || (parts[1] === null && parts[2] !== null)) {",
+  "mutated": "\tif ((parts[0] === null && parts[1] !== null) && (parts[1] === null && parts[2] !== null)) {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-45-false-true-L71",
+  "kind": "false-true",
+  "line": 71,
+  "original": "\treturn { full: false, major: parts[0], minor: parts[1], patch: parts[2] };",
+  "mutated": "\treturn { full: true, major: parts[0], minor: parts[1], patch: parts[2] };",
+  "failedChecks": 21,
+  "subtle": false
+ },
+ {
+  "id": "auto-46-eq-neq-L81",
+  "kind": "eq-neq",
+  "line": 81,
+  "original": "\treturn partial.minor === null ? version(partial.major + 1, 0, 0) : version(partial.major, partial.minor + 1, 0);",
+  "mutated": "\treturn partial.minor !== null ? version(partial.major + 1, 0, 0) : version(partial.major, partial.minor + 1, 0);",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-47-plus-minus-L81",
+  "kind": "plus-minus",
+  "line": 81,
+  "original": "\treturn partial.minor === null ? version(partial.major + 1, 0, 0) : version(partial.major, partial.minor + 1, 0);",
+  "mutated": "\treturn partial.minor === null ? version(partial.major - 1, 0, 0) : version(partial.major, partial.minor + 1, 0);",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-48-plus-minus-L81",
+  "kind": "plus-minus",
+  "line": 81,
+  "original": "\treturn partial.minor === null ? version(partial.major + 1, 0, 0) : version(partial.major, partial.minor + 1, 0);",
+  "mutated": "\treturn partial.minor === null ? version(partial.major + 1, 0, 0) : version(partial.major, partial.minor - 1, 0);",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-49-drop-guard-L85",
+  "kind": "drop-guard",
+  "line": 85,
+  "original": "\tif (partial.major === null) return [];",
+  "mutated": "",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-50-eq-neq-L85",
+  "kind": "eq-neq",
+  "line": 85,
+  "original": "\tif (partial.major === null) return [];",
+  "mutated": "\tif (partial.major !== null) return [];",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-51-and-or-L93",
+  "kind": "and-or",
+  "line": 93,
+  "original": "\tif (!partial.full && partial.major === null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "mutated": "\tif (!partial.full || partial.major === null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-52-drop-guard-L93",
+  "kind": "drop-guard",
+  "line": 93,
+  "original": "\tif (!partial.full && partial.major === null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-53-drop-not-L93",
+  "kind": "drop-not",
+  "line": 93,
+  "original": "\tif (!partial.full && partial.major === null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "mutated": "\tif (partial.full && partial.major === null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-54-eq-neq-L93",
+  "kind": "eq-neq",
+  "line": 93,
+  "original": "\tif (!partial.full && partial.major === null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "mutated": "\tif (!partial.full && partial.major !== null) throw new SyntaxError(`operator needs a major number: ${text}`);",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-55-drop-guard-L97",
+  "kind": "drop-guard",
+  "line": 97,
+  "original": "\tif (major !== 0) return version(major + 1, 0, 0);",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": false
+ },
+ {
+  "id": "auto-56-neq-eq-L97",
+  "kind": "neq-eq",
+  "line": 97,
+  "original": "\tif (major !== 0) return version(major + 1, 0, 0);",
+  "mutated": "\tif (major === 0) return version(major + 1, 0, 0);",
+  "failedChecks": 6,
+  "subtle": false
+ },
+ {
+  "id": "auto-57-plus-minus-L97",
+  "kind": "plus-minus",
+  "line": 97,
+  "original": "\tif (major !== 0) return version(major + 1, 0, 0);",
+  "mutated": "\tif (major !== 0) return version(major - 1, 0, 0);",
+  "failedChecks": 4,
+  "subtle": false
+ },
+ {
+  "id": "auto-58-drop-guard-L98",
+  "kind": "drop-guard",
+  "line": 98,
+  "original": "\tif (minor === null) return version(1, 0, 0);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-59-eq-neq-L98",
+  "kind": "eq-neq",
+  "line": 98,
+  "original": "\tif (minor === null) return version(1, 0, 0);",
+  "mutated": "\tif (minor !== null) return version(1, 0, 0);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-60-drop-guard-L99",
+  "kind": "drop-guard",
+  "line": 99,
+  "original": "\tif (minor !== 0) return version(0, minor + 1, 0);",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-61-neq-eq-L99",
+  "kind": "neq-eq",
+  "line": 99,
+  "original": "\tif (minor !== 0) return version(0, minor + 1, 0);",
+  "mutated": "\tif (minor === 0) return version(0, minor + 1, 0);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-62-plus-minus-L99",
+  "kind": "plus-minus",
+  "line": 99,
+  "original": "\tif (minor !== 0) return version(0, minor + 1, 0);",
+  "mutated": "\tif (minor !== 0) return version(0, minor - 1, 0);",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-63-drop-guard-L100",
+  "kind": "drop-guard",
+  "line": 100,
+  "original": "\tif (patch === null) return version(0, 1, 0);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-64-eq-neq-L100",
+  "kind": "eq-neq",
+  "line": 100,
+  "original": "\tif (patch === null) return version(0, 1, 0);",
+  "mutated": "\tif (patch !== null) return version(0, 1, 0);",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-65-plus-minus-L101",
+  "kind": "plus-minus",
+  "line": 101,
+  "original": "\treturn version(0, 0, patch + 1);",
+  "mutated": "\treturn version(0, 0, patch - 1);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-66-drop-guard-L108",
+  "kind": "drop-guard",
+  "line": 108,
+  "original": "\tif (operator === \"=\") return partial.full ? [{ operator: \"=\", version: partial.version }] : xRange(partial);",
+  "mutated": "",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-67-eq-neq-L108",
+  "kind": "eq-neq",
+  "line": 108,
+  "original": "\tif (operator === \"=\") return partial.full ? [{ operator: \"=\", version: partial.version }] : xRange(partial);",
+  "mutated": "\tif (operator !== \"=\") return partial.full ? [{ operator: \"=\", version: partial.version }] : xRange(partial);",
+  "failedChecks": 25,
+  "subtle": false
+ },
+ {
+  "id": "auto-68-drop-guard-L120",
+  "kind": "drop-guard",
+  "line": 120,
+  "original": "\t\t\tif (!partial.full) return xRange(partial);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-69-drop-not-L120",
+  "kind": "drop-not",
+  "line": 120,
+  "original": "\t\t\tif (!partial.full) return xRange(partial);",
+  "mutated": "\t\t\tif (partial.full) return xRange(partial);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-70-plus-minus-L124",
+  "kind": "plus-minus",
+  "line": 124,
+  "original": "\t\t\t\t{ operator: \"<\", version: version(lower.major, lower.minor + 1, 0) },",
+  "mutated": "\t\t\t\t{ operator: \"<\", version: version(lower.major, lower.minor - 1, 0) },",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-71-neq-eq-L143",
+  "kind": "neq-eq",
+  "line": 143,
+  "original": "\telse if (lower.major !== null) comparators.push({ operator: \">=\", version: floor(lower) });",
+  "mutated": "\telse if (lower.major === null) comparators.push({ operator: \">=\", version: floor(lower) });",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-72-neq-eq-L145",
+  "kind": "neq-eq",
+  "line": 145,
+  "original": "\telse if (upper.major !== null) comparators.push({ operator: \"<\", version: ceiling(upper) });",
+  "mutated": "\telse if (upper.major === null) comparators.push({ operator: \"<\", version: ceiling(upper) });",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-73-neq-eq-L150",
+  "kind": "neq-eq",
+  "line": 150,
+  "original": "\tif (typeof range !== \"string\") throw new TypeError(\"range must be a string\");",
+  "mutated": "\tif (typeof range === \"string\") throw new TypeError(\"range must be a string\");",
+  "failedChecks": 57,
+  "subtle": false
+ },
+ {
+  "id": "auto-74-neq-eq-L152",
+  "kind": "neq-eq",
+  "line": 152,
+  "original": "\t\tconst tokens = set.split(/[ \\t]+/).filter((token) => token !== \"\");",
+  "mutated": "\t\tconst tokens = set.split(/[ \\t]+/).filter((token) => token === \"\");",
+  "failedChecks": 49,
+  "subtle": false
+ },
+ {
+  "id": "auto-75-and-or-L153",
+  "kind": "and-or",
+  "line": 153,
+  "original": "\t\tif (tokens.length === 3 && tokens[1] === \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "mutated": "\t\tif (tokens.length === 3 || tokens[1] === \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-76-drop-guard-L153",
+  "kind": "drop-guard",
+  "line": 153,
+  "original": "\t\tif (tokens.length === 3 && tokens[1] === \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "mutated": "",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-77-eq-neq-L153",
+  "kind": "eq-neq",
+  "line": 153,
+  "original": "\t\tif (tokens.length === 3 && tokens[1] === \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "mutated": "\t\tif (tokens.length !== 3 && tokens[1] === \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-78-eq-neq-L153",
+  "kind": "eq-neq",
+  "line": 153,
+  "original": "\t\tif (tokens.length === 3 && tokens[1] === \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "mutated": "\t\tif (tokens.length === 3 && tokens[1] !== \"-\") return parseHyphen(tokens[0], tokens[2]);",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-79-eq-neq-L162",
+  "kind": "eq-neq",
+  "line": 162,
+  "original": "\t\t\treturn order === 0;",
+  "mutated": "\t\t\treturn order !== 0;",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-80-lt-lte-L164",
+  "kind": "lt-lte",
+  "line": 164,
+  "original": "\t\t\treturn order < 0;",
+  "mutated": "\t\t\treturn order <= 0;",
+  "failedChecks": 16,
+  "subtle": false
+ },
+ {
+  "id": "auto-81-lte-lt-L166",
+  "kind": "lte-lt",
+  "line": 166,
+  "original": "\t\t\treturn order <= 0;",
+  "mutated": "\t\t\treturn order < 0;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-82-gt-gte-L168",
+  "kind": "gt-gte",
+  "line": 168,
+  "original": "\t\t\treturn order > 0;",
+  "mutated": "\t\t\treturn order >= 0;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-83-gte-gt-L170",
+  "kind": "gte-gt",
+  "line": 170,
+  "original": "\t\t\treturn order >= 0;",
+  "mutated": "\t\t\treturn order > 0;",
+  "failedChecks": 14,
+  "subtle": true
+ },
+ {
+  "id": "auto-84-and-or-L175",
+  "kind": "and-or",
+  "line": 175,
+  "original": "\treturn a.major === b.major && a.minor === b.minor && a.patch === b.patch;",
+  "mutated": "\treturn a.major === b.major || a.minor === b.minor && a.patch === b.patch;",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-85-and-or-L175",
+  "kind": "and-or",
+  "line": 175,
+  "original": "\treturn a.major === b.major && a.minor === b.minor && a.patch === b.patch;",
+  "mutated": "\treturn a.major === b.major && a.minor === b.minor || a.patch === b.patch;",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-86-eq-neq-L175",
+  "kind": "eq-neq",
+  "line": 175,
+  "original": "\treturn a.major === b.major && a.minor === b.minor && a.patch === b.patch;",
+  "mutated": "\treturn a.major !== b.major && a.minor === b.minor && a.patch === b.patch;",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-87-eq-neq-L175",
+  "kind": "eq-neq",
+  "line": 175,
+  "original": "\treturn a.major === b.major && a.minor === b.minor && a.patch === b.patch;",
+  "mutated": "\treturn a.major === b.major && a.minor !== b.minor && a.patch === b.patch;",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-88-eq-neq-L175",
+  "kind": "eq-neq",
+  "line": 175,
+  "original": "\treturn a.major === b.major && a.minor === b.minor && a.patch === b.patch;",
+  "mutated": "\treturn a.major === b.major && a.minor === b.minor && a.patch !== b.patch;",
+  "failedChecks": 10,
+  "subtle": true
+ },
+ {
+  "id": "auto-89-drop-guard-L180",
+  "kind": "drop-guard",
+  "line": 180,
+  "original": "\t\tif (!set.every((comparator) => test(comparator, candidate))) return false;",
+  "mutated": "",
+  "failedChecks": 26,
+  "subtle": false
+ },
+ {
+  "id": "auto-90-drop-not-L180",
+  "kind": "drop-not",
+  "line": 180,
+  "original": "\t\tif (!set.every((comparator) => test(comparator, candidate))) return false;",
+  "mutated": "\t\tif (set.every((comparator) => test(comparator, candidate))) return false;",
+  "failedChecks": 38,
+  "subtle": false
+ },
+ {
+  "id": "auto-91-false-true-L180",
+  "kind": "false-true",
+  "line": 180,
+  "original": "\t\tif (!set.every((comparator) => test(comparator, candidate))) return false;",
+  "mutated": "\t\tif (!set.every((comparator) => test(comparator, candidate))) return true;",
+  "failedChecks": 29,
+  "subtle": false
+ },
+ {
+  "id": "auto-92-drop-guard-L181",
+  "kind": "drop-guard",
+  "line": 181,
+  "original": "\t\tif (candidate.prerelease.length === 0) return true;",
+  "mutated": "",
+  "failedChecks": 33,
+  "subtle": false
+ },
+ {
+  "id": "auto-93-eq-neq-L181",
+  "kind": "eq-neq",
+  "line": 181,
+  "original": "\t\tif (candidate.prerelease.length === 0) return true;",
+  "mutated": "\t\tif (candidate.prerelease.length !== 0) return true;",
+  "failedChecks": 38,
+  "subtle": false
+ },
+ {
+  "id": "auto-94-true-false-L181",
+  "kind": "true-false",
+  "line": 181,
+  "original": "\t\tif (candidate.prerelease.length === 0) return true;",
+  "mutated": "\t\tif (candidate.prerelease.length === 0) return false;",
+  "failedChecks": 33,
+  "subtle": false
+ },
+ {
+  "id": "auto-95-and-or-L182",
+  "kind": "and-or",
+  "line": 182,
+  "original": "\t\treturn set.some((comparator) => comparator.version.prerelease.length > 0 && sameTuple(comparator.version, candidate));",
+  "mutated": "\t\treturn set.some((comparator) => comparator.version.prerelease.length > 0 || sameTuple(comparator.version, candidate));",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-96-gt-gte-L182",
+  "kind": "gt-gte",
+  "line": 182,
+  "original": "\t\treturn set.some((comparator) => comparator.version.prerelease.length > 0 && sameTuple(comparator.version, candidate));",
+  "mutated": "\t\treturn set.some((comparator) => comparator.version.prerelease.length >= 0 && sameTuple(comparator.version, candidate));",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-97-drop-guard-L201",
+  "kind": "drop-guard",
+  "line": 201,
+  "original": "\t\tif (!satisfiesSets(parsed, sets)) continue;",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": false
+ },
+ {
+  "id": "auto-98-drop-not-L201",
+  "kind": "drop-not",
+  "line": 201,
+  "original": "\t\tif (!satisfiesSets(parsed, sets)) continue;",
+  "mutated": "\t\tif (satisfiesSets(parsed, sets)) continue;",
+  "failedChecks": 6,
+  "subtle": false
+ },
+ {
+  "id": "auto-99-eq-neq-L202",
+  "kind": "eq-neq",
+  "line": 202,
+  "original": "\t\tif (bestParsed === null || compareParsed(parsed, bestParsed) > 0) {",
+  "mutated": "\t\tif (bestParsed !== null || compareParsed(parsed, bestParsed) > 0) {",
+  "failedChecks": 5,
+  "subtle": false
+ },
+ {
+  "id": "auto-100-gt-gte-L202",
+  "kind": "gt-gte",
+  "line": 202,
+  "original": "\t\tif (bestParsed === null || compareParsed(parsed, bestParsed) > 0) {",
+  "mutated": "\t\tif (bestParsed === null || compareParsed(parsed, bestParsed) >= 0) {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-101-or-and-L202",
+  "kind": "or-and",
+  "line": 202,
+  "original": "\t\tif (bestParsed === null || compareParsed(parsed, bestParsed) > 0) {",
+  "mutated": "\t\tif (bestParsed === null && compareParsed(parsed, bestParsed) > 0) {",
+  "failedChecks": 5,
+  "subtle": false
+ }
+]

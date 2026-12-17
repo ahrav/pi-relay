@@ -1,0 +1,262 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { after, beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createContext, createFakePi, startEvent } from "./support/fake-pi.mjs";
+
+// The extension reads its agent directory once per load, so each test gets a
+// fresh directory through the environment and a fresh copy of the module.
+const workRoot = join(dirname(fileURLToPath(import.meta.url)), "..", ".test-work");
+mkdirSync(workRoot, { recursive: true });
+let agentDir;
+let projectDir;
+let loads = 0;
+
+beforeEach(() => {
+	const root = mkdtempSync(join(workRoot, "relay-"));
+	agentDir = join(root, "agent");
+	projectDir = join(root, "project");
+	mkdirSync(agentDir);
+	mkdirSync(join(projectDir, ".pi"), { recursive: true });
+	process.env.PI_CODING_AGENT_DIR = agentDir;
+	delete process.env.PI_SUBAGENT_CHILD;
+});
+after(() => rmSync(workRoot, { recursive: true, force: true }));
+
+async function load(options) {
+	const fake = createFakePi(options);
+	const module = await import(`../extensions/relay/index.ts?load=${loads++}`);
+	module.default(fake.pi);
+	return fake;
+}
+const writeConfig = (dir, config) => writeFileSync(join(dir, "relay.json"), JSON.stringify(config));
+
+test("adds the policy section for a session with the subagent tool", async () => {
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	const section = event.systemPromptOptions.sections.relay;
+	assert.match(section, /authorization the `subagent` tool asks for/);
+	assert.match(section, /two or more independent pieces/);
+	assert.match(section, /Each child is a `focus` agent/);
+	assert.match(section, /at most 8 at a time/);
+	assert.doesNotMatch(section, /\{\{/);
+	assert.equal(ctx.status.get("relay"), "relay: auto → focus");
+});
+
+test("returns nothing when pi renders the section map", async () => {
+	const fake = await load();
+	const event = startEvent();
+	assert.equal(await fake.fire("before_agent_start", event, createContext({ cwd: projectDir })), undefined);
+	assert.match(event.systemPrompt, /<relay>\nStanding instruction/);
+});
+
+test("appends the section when an earlier handler replaced the whole prompt", async () => {
+	const fake = await load();
+	const event = startEvent("do the work", "prompt replaced by another extension");
+	const result = await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));
+	assert.match(result.systemPrompt, /^prompt replaced by another extension\n\n<relay>\nStanding instruction[\s\S]*<\/relay>$/);
+	const off = await load();
+	writeConfig(agentDir, { mode: "off" });
+	assert.equal(await off.fire("before_agent_start", startEvent("x", "replaced"), createContext({ cwd: projectDir })), undefined);
+});
+
+test("keeps the packaged policy within its size budget", async () => {
+	const fake = await load();
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));
+	assert.ok(event.systemPromptOptions.sections.relay.length < 1800, `section is ${event.systemPromptOptions.sections.relay.length} characters`);
+});
+
+test("registers nothing inside a child session", async () => {
+	process.env.PI_SUBAGENT_CHILD = "1";
+	const fake = await load();
+	assert.equal(fake.handlers.size, 0);
+	assert.equal(fake.commands.size, 0);
+});
+
+test("adds no section when the subagent tool is missing", async () => {
+	const fake = await load({ tools: ["read", "bash"], active: ["read", "bash"] });
+	const ctx = createContext({ cwd: projectDir });
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	assert.equal(event.systemPromptOptions.sections.relay, undefined);
+	assert.equal(ctx.status.get("relay"), "relay: pi-subagents is not loaded");
+});
+
+test("declares the subagent tool when it is registered and inactive", async () => {
+	const fake = await load({ tools: ["read", "subagent", "subagents_enable"], active: ["read", "subagents_enable"] });
+	await fake.fire("before_agent_start", startEvent(), createContext({ cwd: projectDir }));
+	assert.deepEqual(fake.activeTools(), ["read", "subagents_enable", "subagent"]);
+});
+
+test("applies the policy only to models that match the orchestrator patterns", async () => {
+	writeConfig(agentDir, { orchestrators: ["prov/big-*", "other/*"] });
+	const fake = await load();
+	const matching = startEvent();
+	await fake.fire("before_agent_start", matching, createContext({ cwd: projectDir }));
+	assert.ok(matching.systemPromptOptions.sections.relay);
+	const other = startEvent();
+	const ctx = createContext({ cwd: projectDir, model: { provider: "prov", id: "small-model" } });
+	await fake.fire("before_agent_start", other, ctx);
+	assert.equal(other.systemPromptOptions.sections.relay, undefined);
+	assert.equal(ctx.status.get("relay"), "relay: model is not an orchestrator");
+});
+
+test("removes a section left by an earlier run when the policy turns off", async () => {
+	writeConfig(agentDir, { mode: "off" });
+	const fake = await load();
+	const event = startEvent();
+	event.systemPromptOptions.sections.relay = "stale";
+	await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));
+	assert.equal("relay" in event.systemPromptOptions.sections, false);
+});
+
+test("/relay sets the session mode, records it, and restores it from the branch", async () => {
+	writeConfig(agentDir, { mode: "off" });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	await fake.commands.get("relay").handler("always", ctx);
+	assert.deepEqual(fake.entries, [{ type: "custom", customType: "relay-mode", data: { mode: "always" } }]);
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	assert.match(event.systemPromptOptions.sections.relay, /including a request that holds one piece/);
+
+	const resumed = await load();
+	const resumedCtx = createContext({ cwd: projectDir, branch: [...fake.entries, { type: "custom", customType: "relay-mode", data: { mode: "auto" } }] });
+	await resumed.fire("session_start", { type: "session_start", reason: "resume" }, resumedCtx);
+	const resumedEvent = startEvent();
+	await resumed.fire("before_agent_start", resumedEvent, resumedCtx);
+	assert.match(resumedEvent.systemPromptOptions.sections.relay, /two or more independent pieces/);
+});
+
+test("/relay rejects an unknown argument and reports status", async () => {
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	await fake.commands.get("relay").handler("sometimes", ctx);
+	assert.equal(fake.entries.length, 0);
+	assert.match(ctx.notifications.at(-1).message, /usage: \/relay/);
+	await fake.commands.get("relay").handler("status", ctx);
+	assert.match(ctx.notifications.at(-1).message, /relay mode auto, worker focus, active for prov\/big-model/);
+});
+
+test("reads the project config only in a trusted project, and it overrides the user config", async () => {
+	writeConfig(agentDir, { worker: "user-worker", maxParallel: 3 });
+	writeConfig(join(projectDir, ".pi"), { worker: "project-worker" });
+	const fake = await load();
+	const trusted = startEvent();
+	await fake.fire("before_agent_start", trusted, createContext({ cwd: projectDir, trusted: true }));
+	assert.match(trusted.systemPromptOptions.sections.relay, /`project-worker` agent/);
+	assert.match(trusted.systemPromptOptions.sections.relay, /at most 3 at a time/);
+	const untrusted = startEvent();
+	await fake.fire("before_agent_start", untrusted, createContext({ cwd: projectDir, trusted: false }));
+	assert.match(untrusted.systemPromptOptions.sections.relay, /`user-worker` agent/);
+});
+
+test("reports an invalid config once and falls back to defaults", async () => {
+	writeConfig(agentDir, { mode: "sometimes" });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	assert.ok(event.systemPromptOptions.sections.relay);
+	assert.equal(ctx.notifications.length, 1);
+	assert.match(ctx.notifications[0].message, /mode must be off, auto, or always/);
+	await fake.fire("before_agent_start", startEvent(), ctx);
+	assert.equal(ctx.notifications.length, 1);
+});
+
+test("picks up a config change without a reload", async () => {
+	writeConfig(agentDir, { worker: "first" });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const before = startEvent();
+	await fake.fire("before_agent_start", before, ctx);
+	assert.match(before.systemPromptOptions.sections.relay, /`first` agent/);
+	writeConfig(agentDir, { worker: "second" });
+	utimesSync(join(agentDir, "relay.json"), new Date(), new Date(Date.now() + 5000));
+	const afterChange = startEvent();
+	await fake.fire("before_agent_start", afterChange, ctx);
+	assert.match(afterChange.systemPromptOptions.sections.relay, /`second` agent/);
+});
+
+test("uses a policy template from policyPath, relative to the agent directory", async () => {
+	writeFileSync(join(agentDir, "my-policy.md"), "Custom policy for {{worker}}, {{maxParallel}} wide, briefs in {{briefDir}}. {{when}}\n");
+	writeConfig(agentDir, { policyPath: "my-policy.md", briefDir: "notes/briefs" });
+	const fake = await load();
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));
+	assert.match(event.systemPromptOptions.sections.relay, /^Custom policy for focus, 8 wide, briefs in notes\/briefs\. When a request holds two or more/);
+});
+
+test("warns and adds no section when the policy template is missing", async () => {
+	writeConfig(agentDir, { policyPath: "missing.md" });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	assert.equal(event.systemPromptOptions.sections.relay, undefined);
+	assert.match(ctx.notifications[0].message, /policy template not found/);
+});
+
+test("adds a skill profile note to the run a /skill prompt starts", async () => {
+	writeConfig(agentDir, { profiles: { triage: { agent: "lane", maxParallel: 12 } } });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	await fake.fire("input", { text: "/skill:triage TICKET-1", source: "interactive" }, ctx);
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	assert.match(event.systemPromptOptions.sections.relay, /Relay profile for the `triage` skill: run each lane of this skill as a `lane` child, at most 12 at a time\./);
+	const next = startEvent();
+	await fake.fire("input", { text: "plain follow-up", source: "interactive" }, ctx);
+	await fake.fire("before_agent_start", next, ctx);
+	assert.doesNotMatch(next.systemPromptOptions.sections.relay, /Relay profile/);
+});
+
+test("appends a skill profile note when the model reads a profiled SKILL.md", async () => {
+	writeConfig(agentDir, { profiles: { triage: { agent: "lane" } } });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const content = [{ type: "text", text: "skill body" }];
+	const result = await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: "/skills/triage/SKILL.md" }, content }, ctx);
+	assert.equal(result.content.length, 2);
+	assert.match(result.content[1].text, /as a `lane` child, at most 8 at a time/);
+	assert.equal(await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: "/skills/other/SKILL.md" }, content }, ctx), undefined);
+	assert.equal(await fake.fire("tool_result", { toolName: "bash", isError: false, input: { command: "cat /skills/triage/SKILL.md" }, content }, ctx), undefined);
+});
+
+test("writes one dispatch record per subagent call that reports children", async () => {
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const result = { details: { results: [{ agent: "focus", model: "prov/worker:high", exitCode: 0, usage: { turns: 4, cost: 0.5 } }, { agent: "focus", model: "prov/worker:high", exitCode: 1, usage: { turns: 2, cost: 0.1 } }] } };
+	await fake.fire("tool_execution_end", { toolName: "subagent", result, isError: false, durationMs: 1234 }, ctx);
+	await fake.fire("tool_execution_end", { toolName: "subagent", result: { details: {} }, isError: true }, ctx);
+	await fake.fire("tool_execution_end", { toolName: "bash", result: {}, isError: false }, ctx);
+	const lines = readFileSync(join(agentDir, "relay", "dispatch.jsonl"), "utf8").trim().split("\n");
+	assert.equal(lines.length, 1);
+	const record = JSON.parse(lines[0]);
+	assert.equal(record.session, "session-1");
+	assert.equal(record.durationMs, 1234);
+	assert.deepEqual(record.children, [
+		{ agent: "focus", model: "prov/worker:high", exitCode: 0, turns: 4, cost: 0.5 },
+		{ agent: "focus", model: "prov/worker:high", exitCode: 1, turns: 2, cost: 0.1 },
+	]);
+});
+
+test("validateConfig names the wrong field", async () => {
+	const { validateConfig, matchesModel } = await import("../extensions/relay/config.ts");
+	assert.throws(() => validateConfig([], "file"), /must be a JSON object/);
+	assert.throws(() => validateConfig({ maxParallel: 0 }, "file"), /file: maxParallel must be a positive integer/);
+	assert.throws(() => validateConfig({ orchestrators: "x" }, "file"), /orchestrators must be an array of strings/);
+	assert.throws(() => validateConfig({ profiles: { a: { maxParallel: 1.5 } } }, "file"), /profiles\.a\.maxParallel must be a positive integer/);
+	assert.throws(() => validateConfig({ modle: "auto" }, "file"), /unknown field modle/);
+	assert.deepEqual(validateConfig({ mode: "always", worker: "w" }, "file"), { mode: "always", worker: "w" });
+	assert.equal(matchesModel([], "any/model"), true);
+	assert.equal(matchesModel(["a/b"], "a/b"), true);
+	assert.equal(matchesModel(["a/b"], "a/bc"), false);
+	assert.equal(matchesModel(["*/strong-*"], "cloud/global.vendor.strong-5"), false);
+	assert.equal(matchesModel(["*strong-*"], "cloud/global.vendor.strong-5"), true);
+	assert.equal(matchesModel(["a.b/c"], "aXb/c"), false);
+});

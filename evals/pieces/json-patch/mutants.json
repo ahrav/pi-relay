@@ -1,0 +1,676 @@
+[
+ {
+  "id": "bug-escape-order",
+  "kind": "seeded",
+  "rule": "P3",
+  "bug": "escape-order",
+  "subtle": true
+ },
+ {
+  "id": "bug-leading-zero-index",
+  "kind": "seeded",
+  "rule": "P5",
+  "bug": "leading-zero-index",
+  "subtle": true
+ },
+ {
+  "id": "bug-add-beyond-length",
+  "kind": "seeded",
+  "rule": "O1",
+  "bug": "add-beyond-length",
+  "subtle": true
+ },
+ {
+  "id": "bug-test-key-order",
+  "kind": "seeded",
+  "rule": "O6",
+  "bug": "test-key-order",
+  "subtle": true
+ },
+ {
+  "id": "bug-copy-alias",
+  "kind": "seeded",
+  "rule": "O5",
+  "bug": "copy-alias",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-and-or-L17",
+  "kind": "and-or",
+  "line": 17,
+  "original": "\treturn value !== null && typeof value === \"object\" && !Array.isArray(value);",
+  "mutated": "\treturn value !== null && typeof value === \"object\" || !Array.isArray(value);",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-02-and-or-L17",
+  "kind": "and-or",
+  "line": 17,
+  "original": "\treturn value !== null && typeof value === \"object\" && !Array.isArray(value);",
+  "mutated": "\treturn value !== null || typeof value === \"object\" && !Array.isArray(value);",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-03-eq-neq-L17",
+  "kind": "eq-neq",
+  "line": 17,
+  "original": "\treturn value !== null && typeof value === \"object\" && !Array.isArray(value);",
+  "mutated": "\treturn value !== null && typeof value !== \"object\" && !Array.isArray(value);",
+  "failedChecks": 43,
+  "subtle": false
+ },
+ {
+  "id": "auto-04-neq-eq-L17",
+  "kind": "neq-eq",
+  "line": 17,
+  "original": "\treturn value !== null && typeof value === \"object\" && !Array.isArray(value);",
+  "mutated": "\treturn value === null && typeof value === \"object\" && !Array.isArray(value);",
+  "failedChecks": 44,
+  "subtle": false
+ },
+ {
+  "id": "auto-05-true-false-L21",
+  "kind": "true-false",
+  "line": 21,
+  "original": "\tObject.defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true });",
+  "mutated": "\tObject.defineProperty(object, key, { value, writable: true, enumerable: false, configurable: true });",
+  "failedChecks": 23,
+  "subtle": false
+ },
+ {
+  "id": "auto-06-true-false-L21",
+  "kind": "true-false",
+  "line": 21,
+  "original": "\tObject.defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true });",
+  "mutated": "\tObject.defineProperty(object, key, { value, writable: true, enumerable: true, configurable: false });",
+  "failedChecks": 11,
+  "subtle": true
+ },
+ {
+  "id": "auto-07-true-false-L21",
+  "kind": "true-false",
+  "line": 21,
+  "original": "\tObject.defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true });",
+  "mutated": "\tObject.defineProperty(object, key, { value, writable: false, enumerable: true, configurable: true });",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-08-drop-guard-L25",
+  "kind": "drop-guard",
+  "line": 25,
+  "original": "\tif (Array.isArray(value)) return value.map(clone);",
+  "mutated": "",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-09-drop-guard-L35",
+  "kind": "drop-guard",
+  "line": 35,
+  "original": "\tif (pointer === \"\") return [];",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-eq-neq-L35",
+  "kind": "eq-neq",
+  "line": 35,
+  "original": "\tif (pointer === \"\") return [];",
+  "mutated": "\tif (pointer !== \"\") return [];",
+  "failedChecks": 48,
+  "subtle": false
+ },
+ {
+  "id": "auto-11-neq-eq-L36",
+  "kind": "neq-eq",
+  "line": 36,
+  "original": "\tif (pointer[0] !== \"/\") fail(\"a pointer must be empty or start with /\");",
+  "mutated": "\tif (pointer[0] === \"/\") fail(\"a pointer must be empty or start with /\");",
+  "failedChecks": 30,
+  "subtle": false
+ },
+ {
+  "id": "auto-12-drop-guard-L41",
+  "kind": "drop-guard",
+  "line": 41,
+  "original": "\t\t\tif (/~(?![01])/.test(token)) fail(\"invalid ~ escape in pointer\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-13-eq-neq-L47",
+  "kind": "eq-neq",
+  "line": 47,
+  "original": "\tif (token === \"-\") {",
+  "mutated": "\tif (token !== \"-\") {",
+  "failedChecks": 12,
+  "subtle": false
+ },
+ {
+  "id": "auto-14-drop-guard-L48",
+  "kind": "drop-guard",
+  "line": 48,
+  "original": "\t\tif (!allowEnd) fail(\"- is not valid here\");",
+  "mutated": "",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-15-drop-not-L48",
+  "kind": "drop-not",
+  "line": 48,
+  "original": "\t\tif (!allowEnd) fail(\"- is not valid here\");",
+  "mutated": "\t\tif (allowEnd) fail(\"- is not valid here\");",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-16-drop-guard-L51",
+  "kind": "drop-guard",
+  "line": 51,
+  "original": "\tif (!/^(0|[1-9]\\d*)$/.test(token)) fail(\"invalid array index\");",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-17-drop-guard-L53",
+  "kind": "drop-guard",
+  "line": 53,
+  "original": "\tif (index > (allowEnd ? length : length - 1)) fail(\"array index out of bounds\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-18-gt-gte-L53",
+  "kind": "gt-gte",
+  "line": 53,
+  "original": "\tif (index > (allowEnd ? length : length - 1)) fail(\"array index out of bounds\");",
+  "mutated": "\tif (index >= (allowEnd ? length : length - 1)) fail(\"array index out of bounds\");",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-19-minus-plus-L53",
+  "kind": "minus-plus",
+  "line": 53,
+  "original": "\tif (index > (allowEnd ? length : length - 1)) fail(\"array index out of bounds\");",
+  "mutated": "\tif (index > (allowEnd ? length : length + 1)) fail(\"array index out of bounds\");",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-20-drop-guard-L58",
+  "kind": "drop-guard",
+  "line": 58,
+  "original": "\tif (Array.isArray(node)) return node[arrayIndex(token, node.length, false)];",
+  "mutated": "",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-21-false-true-L58",
+  "kind": "false-true",
+  "line": 58,
+  "original": "\tif (Array.isArray(node)) return node[arrayIndex(token, node.length, false)];",
+  "mutated": "\tif (Array.isArray(node)) return node[arrayIndex(token, node.length, true)];",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-22-drop-guard-L60",
+  "kind": "drop-guard",
+  "line": 60,
+  "original": "\t\tif (!Object.hasOwn(node, token)) fail(\"member does not exist\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-23-drop-not-L60",
+  "kind": "drop-not",
+  "line": 60,
+  "original": "\t\tif (!Object.hasOwn(node, token)) fail(\"member does not exist\");",
+  "mutated": "\t\tif (Object.hasOwn(node, token)) fail(\"member does not exist\");",
+  "failedChecks": 21,
+  "subtle": false
+ },
+ {
+  "id": "auto-24-drop-guard-L73",
+  "kind": "drop-guard",
+  "line": 73,
+  "original": "\tif (tokens.length === 0) return value;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-25-eq-neq-L73",
+  "kind": "eq-neq",
+  "line": 73,
+  "original": "\tif (tokens.length === 0) return value;",
+  "mutated": "\tif (tokens.length !== 0) return value;",
+  "failedChecks": 30,
+  "subtle": false
+ },
+ {
+  "id": "auto-26-minus-plus-L75",
+  "kind": "minus-plus",
+  "line": 75,
+  "original": "\tconst last = tokens[tokens.length - 1];",
+  "mutated": "\tconst last = tokens[tokens.length + 1];",
+  "failedChecks": 22,
+  "subtle": false
+ },
+ {
+  "id": "auto-27-true-false-L76",
+  "kind": "true-false",
+  "line": 76,
+  "original": "\tif (Array.isArray(parent)) parent.splice(arrayIndex(last, parent.length, true), 0, value);",
+  "mutated": "\tif (Array.isArray(parent)) parent.splice(arrayIndex(last, parent.length, false), 0, value);",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-28-eq-neq-L83",
+  "kind": "eq-neq",
+  "line": 83,
+  "original": "\tif (tokens.length === 0) fail(\"cannot remove the whole document\");",
+  "mutated": "\tif (tokens.length !== 0) fail(\"cannot remove the whole document\");",
+  "failedChecks": 14,
+  "subtle": false
+ },
+ {
+  "id": "auto-29-minus-plus-L85",
+  "kind": "minus-plus",
+  "line": 85,
+  "original": "\tconst last = tokens[tokens.length - 1];",
+  "mutated": "\tconst last = tokens[tokens.length + 1];",
+  "failedChecks": 14,
+  "subtle": false
+ },
+ {
+  "id": "auto-30-false-true-L86",
+  "kind": "false-true",
+  "line": 86,
+  "original": "\tif (Array.isArray(parent)) parent.splice(arrayIndex(last, parent.length, false), 1);",
+  "mutated": "\tif (Array.isArray(parent)) parent.splice(arrayIndex(last, parent.length, true), 1);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-31-drop-guard-L88",
+  "kind": "drop-guard",
+  "line": 88,
+  "original": "\t\tif (!Object.hasOwn(parent, last)) fail(\"member does not exist\");",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-32-drop-not-L88",
+  "kind": "drop-not",
+  "line": 88,
+  "original": "\t\tif (!Object.hasOwn(parent, last)) fail(\"member does not exist\");",
+  "mutated": "\t\tif (Object.hasOwn(parent, last)) fail(\"member does not exist\");",
+  "failedChecks": 15,
+  "subtle": true
+ },
+ {
+  "id": "auto-33-drop-guard-L96",
+  "kind": "drop-guard",
+  "line": 96,
+  "original": "\t\tif (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-34-drop-not-L96",
+  "kind": "drop-not",
+  "line": 96,
+  "original": "\t\tif (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;",
+  "mutated": "\t\tif (Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-35-false-true-L96",
+  "kind": "false-true",
+  "line": 96,
+  "original": "\t\tif (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;",
+  "mutated": "\t\tif (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return true;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-36-neq-eq-L96",
+  "kind": "neq-eq",
+  "line": 96,
+  "original": "\t\tif (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;",
+  "mutated": "\t\tif (!Array.isArray(a) || !Array.isArray(b) || a.length === b.length) return false;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-37-drop-not-L100",
+  "kind": "drop-not",
+  "line": 100,
+  "original": "\t\tif (!isObject(a) || !isObject(b)) return false;",
+  "mutated": "\t\tif (isObject(a) || !isObject(b)) return false;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-38-drop-guard-L103",
+  "kind": "drop-guard",
+  "line": 103,
+  "original": "\t\tif (keysA.length !== keysB.length) return false;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-39-false-true-L103",
+  "kind": "false-true",
+  "line": 103,
+  "original": "\t\tif (keysA.length !== keysB.length) return false;",
+  "mutated": "\t\tif (keysA.length !== keysB.length) return true;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-40-neq-eq-L103",
+  "kind": "neq-eq",
+  "line": 103,
+  "original": "\t\tif (keysA.length !== keysB.length) return false;",
+  "mutated": "\t\tif (keysA.length === keysB.length) return false;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-41-eq-neq-L106",
+  "kind": "eq-neq",
+  "line": 106,
+  "original": "\treturn a === b;",
+  "mutated": "\treturn a !== b;",
+  "failedChecks": 6,
+  "subtle": false
+ },
+ {
+  "id": "auto-42-and-or-L110",
+  "kind": "and-or",
+  "line": 110,
+  "original": "\treturn prefix.length < tokens.length && prefix.every((token, index) => token === tokens[index]);",
+  "mutated": "\treturn prefix.length < tokens.length || prefix.every((token, index) => token === tokens[index]);",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-43-eq-neq-L110",
+  "kind": "eq-neq",
+  "line": 110,
+  "original": "\treturn prefix.length < tokens.length && prefix.every((token, index) => token === tokens[index]);",
+  "mutated": "\treturn prefix.length < tokens.length && prefix.every((token, index) => token !== tokens[index]);",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-44-lt-lte-L110",
+  "kind": "lt-lte",
+  "line": 110,
+  "original": "\treturn prefix.length < tokens.length && prefix.every((token, index) => token === tokens[index]);",
+  "mutated": "\treturn prefix.length <= tokens.length && prefix.every((token, index) => token === tokens[index]);",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-45-drop-guard-L114",
+  "kind": "drop-guard",
+  "line": 114,
+  "original": "\tif (!isObject(operation)) fail(\"an operation must be an object\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-46-drop-not-L114",
+  "kind": "drop-not",
+  "line": 114,
+  "original": "\tif (!isObject(operation)) fail(\"an operation must be an object\");",
+  "mutated": "\tif (isObject(operation)) fail(\"an operation must be an object\");",
+  "failedChecks": 35,
+  "subtle": false
+ },
+ {
+  "id": "auto-47-neq-eq-L115",
+  "kind": "neq-eq",
+  "line": 115,
+  "original": "\tif (typeof operation.op !== \"string\") fail(\"op must be a string\");",
+  "mutated": "\tif (typeof operation.op === \"string\") fail(\"op must be a string\");",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-48-drop-guard-L116",
+  "kind": "drop-guard",
+  "line": 116,
+  "original": "\tif (typeof operation.path !== \"string\") fail(\"path must be a string\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-49-neq-eq-L116",
+  "kind": "neq-eq",
+  "line": 116,
+  "original": "\tif (typeof operation.path !== \"string\") fail(\"path must be a string\");",
+  "mutated": "\tif (typeof operation.path === \"string\") fail(\"path must be a string\");",
+  "failedChecks": 35,
+  "subtle": false
+ },
+ {
+  "id": "auto-50-eq-neq-L117",
+  "kind": "eq-neq",
+  "line": 117,
+  "original": "\tconst needsValue = operation.op === \"add\" || operation.op === \"replace\" || operation.op === \"test\";",
+  "mutated": "\tconst needsValue = operation.op === \"add\" || operation.op !== \"replace\" || operation.op === \"test\";",
+  "failedChecks": 11,
+  "subtle": false
+ },
+ {
+  "id": "auto-51-eq-neq-L117",
+  "kind": "eq-neq",
+  "line": 117,
+  "original": "\tconst needsValue = operation.op === \"add\" || operation.op === \"replace\" || operation.op === \"test\";",
+  "mutated": "\tconst needsValue = operation.op !== \"add\" || operation.op === \"replace\" || operation.op === \"test\";",
+  "failedChecks": 12,
+  "subtle": false
+ },
+ {
+  "id": "auto-52-eq-neq-L117",
+  "kind": "eq-neq",
+  "line": 117,
+  "original": "\tconst needsValue = operation.op === \"add\" || operation.op === \"replace\" || operation.op === \"test\";",
+  "mutated": "\tconst needsValue = operation.op === \"add\" || operation.op === \"replace\" || operation.op !== \"test\";",
+  "failedChecks": 11,
+  "subtle": false
+ },
+ {
+  "id": "auto-53-or-and-L117",
+  "kind": "or-and",
+  "line": 117,
+  "original": "\tconst needsValue = operation.op === \"add\" || operation.op === \"replace\" || operation.op === \"test\";",
+  "mutated": "\tconst needsValue = operation.op === \"add\" && operation.op === \"replace\" || operation.op === \"test\";",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-54-eq-neq-L118",
+  "kind": "eq-neq",
+  "line": 118,
+  "original": "\tconst needsFrom = operation.op === \"move\" || operation.op === \"copy\";",
+  "mutated": "\tconst needsFrom = operation.op !== \"move\" || operation.op === \"copy\";",
+  "failedChecks": 29,
+  "subtle": false
+ },
+ {
+  "id": "auto-55-eq-neq-L118",
+  "kind": "eq-neq",
+  "line": 118,
+  "original": "\tconst needsFrom = operation.op === \"move\" || operation.op === \"copy\";",
+  "mutated": "\tconst needsFrom = operation.op === \"move\" || operation.op !== \"copy\";",
+  "failedChecks": 28,
+  "subtle": false
+ },
+ {
+  "id": "auto-56-or-and-L118",
+  "kind": "or-and",
+  "line": 118,
+  "original": "\tconst needsFrom = operation.op === \"move\" || operation.op === \"copy\";",
+  "mutated": "\tconst needsFrom = operation.op === \"move\" && operation.op === \"copy\";",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-57-and-or-L119",
+  "kind": "and-or",
+  "line": 119,
+  "original": "\tif (needsValue && !Object.hasOwn(operation, \"value\")) fail(\"value is required\");",
+  "mutated": "\tif (needsValue || !Object.hasOwn(operation, \"value\")) fail(\"value is required\");",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-58-drop-guard-L119",
+  "kind": "drop-guard",
+  "line": 119,
+  "original": "\tif (needsValue && !Object.hasOwn(operation, \"value\")) fail(\"value is required\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-59-and-or-L120",
+  "kind": "and-or",
+  "line": 120,
+  "original": "\tif (needsFrom && typeof operation.from !== \"string\") fail(\"from must be a string\");",
+  "mutated": "\tif (needsFrom || typeof operation.from !== \"string\") fail(\"from must be a string\");",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-60-drop-guard-L120",
+  "kind": "drop-guard",
+  "line": 120,
+  "original": "\tif (needsFrom && typeof operation.from !== \"string\") fail(\"from must be a string\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-61-neq-eq-L120",
+  "kind": "neq-eq",
+  "line": 120,
+  "original": "\tif (needsFrom && typeof operation.from !== \"string\") fail(\"from must be a string\");",
+  "mutated": "\tif (needsFrom && typeof operation.from === \"string\") fail(\"from must be a string\");",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-62-drop-guard-L129",
+  "kind": "drop-guard",
+  "line": 129,
+  "original": "\t\t\tif (path.length === 0) return clone(operation.value);",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-63-eq-neq-L129",
+  "kind": "eq-neq",
+  "line": 129,
+  "original": "\t\t\tif (path.length === 0) return clone(operation.value);",
+  "mutated": "\t\t\tif (path.length !== 0) return clone(operation.value);",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-64-and-or-L135",
+  "kind": "and-or",
+  "line": 135,
+  "original": "\t\t\tif (from.length === path.length && from.every((token, index) => token === path[index])) return document;",
+  "mutated": "\t\t\tif (from.length === path.length || from.every((token, index) => token === path[index])) return document;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-65-eq-neq-L135",
+  "kind": "eq-neq",
+  "line": 135,
+  "original": "\t\t\tif (from.length === path.length && from.every((token, index) => token === path[index])) return document;",
+  "mutated": "\t\t\tif (from.length === path.length && from.every((token, index) => token !== path[index])) return document;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-66-drop-guard-L141",
+  "kind": "drop-guard",
+  "line": 141,
+  "original": "\t\t\tif (!equal(get(document, path), operation.value)) fail(\"test failed\");",
+  "mutated": "",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-67-drop-not-L141",
+  "kind": "drop-not",
+  "line": 141,
+  "original": "\t\t\tif (!equal(get(document, path), operation.value)) fail(\"test failed\");",
+  "mutated": "\t\t\tif (equal(get(document, path), operation.value)) fail(\"test failed\");",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-68-drop-not-L149",
+  "kind": "drop-not",
+  "line": 149,
+  "original": "\tif (!Array.isArray(patch)) throw new TypeError(\"patch must be an array\");",
+  "mutated": "\tif (Array.isArray(patch)) throw new TypeError(\"patch must be an array\");",
+  "failedChecks": 78,
+  "subtle": false
+ },
+ {
+  "id": "auto-69-drop-not-L155",
+  "kind": "drop-not",
+  "line": 155,
+  "original": "\t\t\tif (!(error instanceof Failure)) throw error;",
+  "mutated": "\t\t\tif ((error instanceof Failure)) throw error;",
+  "failedChecks": 44,
+  "subtle": false
+ },
+ {
+  "id": "auto-70-and-or-L156",
+  "kind": "and-or",
+  "line": 156,
+  "original": "\t\t\tconst name = isObject(operation) && typeof operation.op === \"string\" ? operation.op : undefined;",
+  "mutated": "\t\t\tconst name = isObject(operation) || typeof operation.op === \"string\" ? operation.op : undefined;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-71-eq-neq-L156",
+  "kind": "eq-neq",
+  "line": 156,
+  "original": "\t\t\tconst name = isObject(operation) && typeof operation.op === \"string\" ? operation.op : undefined;",
+  "mutated": "\t\t\tconst name = isObject(operation) && typeof operation.op !== \"string\" ? operation.op : undefined;",
+  "failedChecks": 10,
+  "subtle": true
+ }
+]

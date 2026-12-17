@@ -1,0 +1,424 @@
+[
+ {
+  "id": "bug-expiry-boundary",
+  "kind": "seeded",
+  "rule": "E3",
+  "bug": "expiry-boundary",
+  "subtle": true
+ },
+ {
+  "id": "bug-peek-updates-recency",
+  "kind": "seeded",
+  "rule": "G2",
+  "bug": "peek-updates-recency",
+  "subtle": true
+ },
+ {
+  "id": "bug-oversize-keeps-existing",
+  "kind": "seeded",
+  "rule": "S3",
+  "bug": "oversize-keeps-existing",
+  "subtle": true
+ },
+ {
+  "id": "bug-replace-expired-reason",
+  "kind": "seeded",
+  "rule": "S2",
+  "bug": "replace-expired-reason",
+  "subtle": true
+ },
+ {
+  "id": "bug-evict-before-prune",
+  "kind": "seeded",
+  "rule": "S4",
+  "bug": "evict-before-prune",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-and-or-L13",
+  "kind": "and-or",
+  "line": 13,
+  "original": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "mutated": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) || maxEntries > 0))) {",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-02-drop-not-L13",
+  "kind": "drop-not",
+  "line": 13,
+  "original": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "mutated": "\t\tif ((maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "failedChecks": 49,
+  "subtle": false
+ },
+ {
+  "id": "auto-03-eq-neq-L13",
+  "kind": "eq-neq",
+  "line": 13,
+  "original": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "mutated": "\t\tif (!(maxEntries !== Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "failedChecks": 42,
+  "subtle": false
+ },
+ {
+  "id": "auto-04-gt-gte-L13",
+  "kind": "gt-gte",
+  "line": 13,
+  "original": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "mutated": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries >= 0))) {",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-05-or-and-L13",
+  "kind": "or-and",
+  "line": 13,
+  "original": "\t\tif (!(maxEntries === Infinity || (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "mutated": "\t\tif (!(maxEntries === Infinity && (Number.isInteger(maxEntries) && maxEntries > 0))) {",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-06-drop-guard-L16",
+  "kind": "drop-guard",
+  "line": 16,
+  "original": "\t\tif (typeof maxWeight !== \"number\" || !(maxWeight > 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-07-gt-gte-L16",
+  "kind": "gt-gte",
+  "line": 16,
+  "original": "\t\tif (typeof maxWeight !== \"number\" || !(maxWeight > 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "mutated": "\t\tif (typeof maxWeight !== \"number\" || !(maxWeight >= 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-08-neq-eq-L16",
+  "kind": "neq-eq",
+  "line": 16,
+  "original": "\t\tif (typeof maxWeight !== \"number\" || !(maxWeight > 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "mutated": "\t\tif (typeof maxWeight === \"number\" || !(maxWeight > 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-09-or-and-L16",
+  "kind": "or-and",
+  "line": 16,
+  "original": "\t\tif (typeof maxWeight !== \"number\" || !(maxWeight > 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "mutated": "\t\tif (typeof maxWeight !== \"number\" && !(maxWeight > 0)) throw new RangeError(\"maxWeight must be greater than zero\");",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-drop-guard-L17",
+  "kind": "drop-guard",
+  "line": 17,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-11-neq-eq-L17",
+  "kind": "neq-eq",
+  "line": 17,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "\t\tif (typeof ttl === \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-12-or-and-L17",
+  "kind": "or-and",
+  "line": 17,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "\t\tif (typeof ttl !== \"number\" && !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-13-drop-guard-L34",
+  "kind": "drop-guard",
+  "line": 34,
+  "original": "\t\tif (!entry) return undefined;",
+  "mutated": "",
+  "failedChecks": 5,
+  "subtle": false
+ },
+ {
+  "id": "auto-14-drop-not-L34",
+  "kind": "drop-not",
+  "line": 34,
+  "original": "\t\tif (!entry) return undefined;",
+  "mutated": "\t\tif (entry) return undefined;",
+  "failedChecks": 24,
+  "subtle": false
+ },
+ {
+  "id": "auto-15-gte-gt-L35",
+  "kind": "gte-gt",
+  "line": 35,
+  "original": "\t\tif (this.#now() >= entry.expires) {",
+  "mutated": "\t\tif (this.#now() > entry.expires) {",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-16-gte-gt-L45",
+  "kind": "gte-gt",
+  "line": 45,
+  "original": "\t\t\tif (time >= entry.expires) {",
+  "mutated": "\t\t\tif (time > entry.expires) {",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-17-drop-guard-L55",
+  "kind": "drop-guard",
+  "line": 55,
+  "original": "\t\tif (!entry) return undefined;",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": false
+ },
+ {
+  "id": "auto-18-drop-not-L55",
+  "kind": "drop-not",
+  "line": 55,
+  "original": "\t\tif (!entry) return undefined;",
+  "mutated": "\t\tif (entry) return undefined;",
+  "failedChecks": 14,
+  "subtle": false
+ },
+ {
+  "id": "auto-19-neq-eq-L66",
+  "kind": "neq-eq",
+  "line": 66,
+  "original": "\t\treturn this.#live(key) !== undefined;",
+  "mutated": "\t\treturn this.#live(key) === undefined;",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-20-drop-guard-L71",
+  "kind": "drop-guard",
+  "line": 71,
+  "original": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "mutated": "",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-21-eq-neq-L71",
+  "kind": "eq-neq",
+  "line": 71,
+  "original": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "mutated": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight !== Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "failedChecks": 47,
+  "subtle": false
+ },
+ {
+  "id": "auto-22-gte-gt-L71",
+  "kind": "gte-gt",
+  "line": 71,
+  "original": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "mutated": "\t\tif (typeof weight !== \"number\" || !(weight > 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-23-neq-eq-L71",
+  "kind": "neq-eq",
+  "line": 71,
+  "original": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "mutated": "\t\tif (typeof weight === \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-24-or-and-L71",
+  "kind": "or-and",
+  "line": 71,
+  "original": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "mutated": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) && weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-25-or-and-L71",
+  "kind": "or-and",
+  "line": 71,
+  "original": "\t\tif (typeof weight !== \"number\" || !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "mutated": "\t\tif (typeof weight !== \"number\" && !(weight >= 0) || weight === Infinity) throw new RangeError(\"weight must be a finite number >= 0\");",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-26-drop-guard-L73",
+  "kind": "drop-guard",
+  "line": 73,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-27-gt-gte-L73",
+  "kind": "gt-gte",
+  "line": 73,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "\t\tif (typeof ttl !== \"number\" || !(ttl >= 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-28-neq-eq-L73",
+  "kind": "neq-eq",
+  "line": 73,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "\t\tif (typeof ttl === \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-29-or-and-L73",
+  "kind": "or-and",
+  "line": 73,
+  "original": "\t\tif (typeof ttl !== \"number\" || !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "mutated": "\t\tif (typeof ttl !== \"number\" && !(ttl > 0)) throw new RangeError(\"ttl must be greater than zero\");",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-30-and-or-L76",
+  "kind": "and-or",
+  "line": 76,
+  "original": "\t\tconst oldExpired = old !== undefined && time >= old.expires;",
+  "mutated": "\t\tconst oldExpired = old !== undefined || time >= old.expires;",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-31-gte-gt-L76",
+  "kind": "gte-gt",
+  "line": 76,
+  "original": "\t\tconst oldExpired = old !== undefined && time >= old.expires;",
+  "mutated": "\t\tconst oldExpired = old !== undefined && time > old.expires;",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-32-neq-eq-L76",
+  "kind": "neq-eq",
+  "line": 76,
+  "original": "\t\tconst oldExpired = old !== undefined && time >= old.expires;",
+  "mutated": "\t\tconst oldExpired = old === undefined && time >= old.expires;",
+  "failedChecks": 46,
+  "subtle": false
+ },
+ {
+  "id": "auto-33-gt-gte-L77",
+  "kind": "gt-gte",
+  "line": 77,
+  "original": "\t\tif (weight > this.#maxWeight) {",
+  "mutated": "\t\tif (weight >= this.#maxWeight) {",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-34-false-true-L79",
+  "kind": "false-true",
+  "line": 79,
+  "original": "\t\t\treturn false;",
+  "mutated": "\t\t\treturn true;",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-35-or-and-L88",
+  "kind": "or-and",
+  "line": 88,
+  "original": "\t\tif (this.#entries.size > this.#maxEntries || this.#weight > this.#maxWeight) {",
+  "mutated": "\t\tif (this.#entries.size > this.#maxEntries && this.#weight > this.#maxWeight) {",
+  "failedChecks": 9,
+  "subtle": false
+ },
+ {
+  "id": "auto-36-and-or-L91",
+  "kind": "and-or",
+  "line": 91,
+  "original": "\t\t\t\tif (this.#entries.size <= this.#maxEntries && this.#weight <= this.#maxWeight) break;",
+  "mutated": "\t\t\t\tif (this.#entries.size <= this.#maxEntries || this.#weight <= this.#maxWeight) break;",
+  "failedChecks": 8,
+  "subtle": false
+ },
+ {
+  "id": "auto-37-lte-lt-L91",
+  "kind": "lte-lt",
+  "line": 91,
+  "original": "\t\t\t\tif (this.#entries.size <= this.#maxEntries && this.#weight <= this.#maxWeight) break;",
+  "mutated": "\t\t\t\tif (this.#entries.size < this.#maxEntries && this.#weight <= this.#maxWeight) break;",
+  "failedChecks": 6,
+  "subtle": false
+ },
+ {
+  "id": "auto-38-true-false-L95",
+  "kind": "true-false",
+  "line": 95,
+  "original": "\t\treturn true;",
+  "mutated": "\t\treturn false;",
+  "failedChecks": 3,
+  "subtle": true
+ },
+ {
+  "id": "auto-39-drop-guard-L100",
+  "kind": "drop-guard",
+  "line": 100,
+  "original": "\t\tif (!entry) return false;",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-40-drop-not-L100",
+  "kind": "drop-not",
+  "line": 100,
+  "original": "\t\tif (!entry) return false;",
+  "mutated": "\t\tif (entry) return false;",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-41-false-true-L100",
+  "kind": "false-true",
+  "line": 100,
+  "original": "\t\tif (!entry) return false;",
+  "mutated": "\t\tif (!entry) return true;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-42-gte-gt-L101",
+  "kind": "gte-gt",
+  "line": 101,
+  "original": "\t\tconst expired = this.#now() >= entry.expires;",
+  "mutated": "\t\tconst expired = this.#now() > entry.expires;",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-43-gte-gt-L111",
+  "kind": "gte-gt",
+  "line": 111,
+  "original": "\t\tfor (const [key, entry] of all) this.#onEvict?.(key, entry.value, time >= entry.expires ? \"expired\" : \"cleared\");",
+  "mutated": "\t\tfor (const [key, entry] of all) this.#onEvict?.(key, entry.value, time > entry.expires ? \"expired\" : \"cleared\");",
+  "failedChecks": 1,
+  "subtle": true
+ }
+]

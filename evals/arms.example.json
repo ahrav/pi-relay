@@ -1,0 +1,16 @@
+{
+  "models": {
+    "orchestrator": "provider/orchestrator-model-id",
+    "worker": "provider/worker-model-id",
+    "small": "provider/small-model-id"
+  },
+  "arms": {
+    "solo-orchestrator": { "orchestrator": "orchestrator" },
+    "solo-worker": { "orchestrator": "worker" },
+    "relay": { "orchestrator": "orchestrator", "worker": "worker", "policy": "v0", "delivery": "extension" },
+    "relay-same-model": { "orchestrator": "orchestrator", "worker": "orchestrator", "policy": "v0", "delivery": "extension" },
+    "relay-agents-md": { "orchestrator": "orchestrator", "worker": "worker", "policy": "v0", "delivery": "agents-md" },
+    "smoke-solo": { "orchestrator": "small" },
+    "smoke-relay": { "orchestrator": "small", "worker": "small", "policy": "v0", "delivery": "extension" }
+  }
+}

@@ -1,0 +1,361 @@
+[
+ {
+  "id": "bug-day-fields-and",
+  "kind": "seeded",
+  "rule": "X10",
+  "bug": "day-fields-and",
+  "subtle": true
+ },
+ {
+  "id": "bug-seven-not-sunday",
+  "kind": "seeded",
+  "rule": "X8",
+  "bug": "seven-not-sunday",
+  "subtle": true
+ },
+ {
+  "id": "bug-not-strictly-after",
+  "kind": "seeded",
+  "rule": "N2",
+  "bug": "not-strictly-after",
+  "subtle": true
+ },
+ {
+  "id": "bug-value-step-single",
+  "kind": "seeded",
+  "rule": "X4",
+  "bug": "value-step-single",
+  "subtle": true
+ },
+ {
+  "id": "bug-name-case",
+  "kind": "seeded",
+  "rule": "X6",
+  "bug": "name-case",
+  "subtle": true
+ },
+ {
+  "id": "auto-01-drop-guard-L17",
+  "kind": "drop-guard",
+  "line": 17,
+  "original": "\t\tif (value < field.min || value > field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "mutated": "",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-02-gt-gte-L17",
+  "kind": "gt-gte",
+  "line": 17,
+  "original": "\t\tif (value < field.min || value > field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "mutated": "\t\tif (value < field.min || value >= field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-03-lt-lte-L17",
+  "kind": "lt-lte",
+  "line": 17,
+  "original": "\t\tif (value < field.min || value > field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "mutated": "\t\tif (value <= field.min || value > field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "failedChecks": 26,
+  "subtle": false
+ },
+ {
+  "id": "auto-04-or-and-L17",
+  "kind": "or-and",
+  "line": 17,
+  "original": "\t\tif (value < field.min || value > field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "mutated": "\t\tif (value < field.min && value > field.max) throw new SyntaxError(`${field.name} value out of range: ${text}`);",
+  "failedChecks": 7,
+  "subtle": true
+ },
+ {
+  "id": "auto-05-drop-guard-L21",
+  "kind": "drop-guard",
+  "line": 21,
+  "original": "\tif (index === -1) throw new SyntaxError(`invalid ${field.name} value: ${text}`);",
+  "mutated": "",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-06-eq-neq-L21",
+  "kind": "eq-neq",
+  "line": 21,
+  "original": "\tif (index === -1) throw new SyntaxError(`invalid ${field.name} value: ${text}`);",
+  "mutated": "\tif (index !== -1) throw new SyntaxError(`invalid ${field.name} value: ${text}`);",
+  "failedChecks": 16,
+  "subtle": true
+ },
+ {
+  "id": "auto-07-eq-neq-L28",
+  "kind": "eq-neq",
+  "line": 28,
+  "original": "\t\tif (item === \"\") throw new SyntaxError(`empty item in ${field.name}`);",
+  "mutated": "\t\tif (item !== \"\") throw new SyntaxError(`empty item in ${field.name}`);",
+  "failedChecks": 47,
+  "subtle": false
+ },
+ {
+  "id": "auto-08-drop-guard-L30",
+  "kind": "drop-guard",
+  "line": 30,
+  "original": "\t\tif (pieces.length > 2) throw new SyntaxError(`invalid ${field.name} item: ${item}`);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-09-gt-gte-L30",
+  "kind": "gt-gte",
+  "line": 30,
+  "original": "\t\tif (pieces.length > 2) throw new SyntaxError(`invalid ${field.name} item: ${item}`);",
+  "mutated": "\t\tif (pieces.length >= 2) throw new SyntaxError(`invalid ${field.name} item: ${item}`);",
+  "failedChecks": 9,
+  "subtle": true
+ },
+ {
+  "id": "auto-10-neq-eq-L33",
+  "kind": "neq-eq",
+  "line": 33,
+  "original": "\t\tif (stepText !== undefined) {",
+  "mutated": "\t\tif (stepText === undefined) {",
+  "failedChecks": 47,
+  "subtle": false
+ },
+ {
+  "id": "auto-11-drop-guard-L34",
+  "kind": "drop-guard",
+  "line": 34,
+  "original": "\t\t\tif (!/^\\d+$/.test(stepText)) throw new SyntaxError(`invalid step: ${item}`);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-12-neq-eq-L40",
+  "kind": "neq-eq",
+  "line": 40,
+  "original": "\t\tif (rangeText !== \"*\") {",
+  "mutated": "\t\tif (rangeText === \"*\") {",
+  "failedChecks": 47,
+  "subtle": false
+ },
+ {
+  "id": "auto-13-drop-guard-L42",
+  "kind": "drop-guard",
+  "line": 42,
+  "original": "\t\t\tif (bounds.length > 2) throw new SyntaxError(`invalid ${field.name} item: ${item}`);",
+  "mutated": "",
+  "failedChecks": 1,
+  "subtle": true
+ },
+ {
+  "id": "auto-14-gt-gte-L42",
+  "kind": "gt-gte",
+  "line": 42,
+  "original": "\t\t\tif (bounds.length > 2) throw new SyntaxError(`invalid ${field.name} item: ${item}`);",
+  "mutated": "\t\t\tif (bounds.length >= 2) throw new SyntaxError(`invalid ${field.name} item: ${item}`);",
+  "failedChecks": 6,
+  "subtle": true
+ },
+ {
+  "id": "auto-15-eq-neq-L44",
+  "kind": "eq-neq",
+  "line": 44,
+  "original": "\t\t\tif (bounds.length === 2) end = parseValue(bounds[1], field);",
+  "mutated": "\t\t\tif (bounds.length !== 2) end = parseValue(bounds[1], field);",
+  "failedChecks": 38,
+  "subtle": false
+ },
+ {
+  "id": "auto-16-eq-neq-L45",
+  "kind": "eq-neq",
+  "line": 45,
+  "original": "\t\t\telse if (stepText === undefined) end = start;",
+  "mutated": "\t\t\telse if (stepText !== undefined) end = start;",
+  "failedChecks": 20,
+  "subtle": false
+ },
+ {
+  "id": "auto-17-drop-guard-L46",
+  "kind": "drop-guard",
+  "line": 46,
+  "original": "\t\t\tif (start > end) throw new SyntaxError(`range start is after its end: ${item}`);",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-18-gt-gte-L46",
+  "kind": "gt-gte",
+  "line": 46,
+  "original": "\t\t\tif (start > end) throw new SyntaxError(`range start is after its end: ${item}`);",
+  "mutated": "\t\t\tif (start >= end) throw new SyntaxError(`range start is after its end: ${item}`);",
+  "failedChecks": 34,
+  "subtle": false
+ },
+ {
+  "id": "auto-19-lte-lt-L48",
+  "kind": "lte-lt",
+  "line": 48,
+  "original": "\t\tfor (let value = start; value <= end; value += step) values.add(value);",
+  "mutated": "\t\tfor (let value = start; value < end; value += step) values.add(value);",
+  "failedChecks": 33,
+  "subtle": false
+ },
+ {
+  "id": "auto-20-neq-eq-L54",
+  "kind": "neq-eq",
+  "line": 54,
+  "original": "\tif (typeof expression !== \"string\") throw new TypeError(\"expression must be a string\");",
+  "mutated": "\tif (typeof expression === \"string\") throw new TypeError(\"expression must be a string\");",
+  "failedChecks": 72,
+  "subtle": false
+ },
+ {
+  "id": "auto-21-neq-eq-L55",
+  "kind": "neq-eq",
+  "line": 55,
+  "original": "\tconst fields = expression.split(/[ \\t]+/).filter((field) => field !== \"\");",
+  "mutated": "\tconst fields = expression.split(/[ \\t]+/).filter((field) => field === \"\");",
+  "failedChecks": 47,
+  "subtle": false
+ },
+ {
+  "id": "auto-22-drop-guard-L56",
+  "kind": "drop-guard",
+  "line": 56,
+  "original": "\tif (fields.length !== 5) throw new SyntaxError(\"expression must have five fields\");",
+  "mutated": "",
+  "failedChecks": 4,
+  "subtle": false
+ },
+ {
+  "id": "auto-23-neq-eq-L56",
+  "kind": "neq-eq",
+  "line": 56,
+  "original": "\tif (fields.length !== 5) throw new SyntaxError(\"expression must have five fields\");",
+  "mutated": "\tif (fields.length === 5) throw new SyntaxError(\"expression must have five fields\");",
+  "failedChecks": 50,
+  "subtle": false
+ },
+ {
+  "id": "auto-24-and-or-L62",
+  "kind": "and-or",
+  "line": 62,
+  "original": "\treturn { minutes, hours, daysOfMonth, months, daysOfWeek, bothDaysRestricted: fields[2] !== \"*\" && fields[4] !== \"*\" };",
+  "mutated": "\treturn { minutes, hours, daysOfMonth, months, daysOfWeek, bothDaysRestricted: fields[2] !== \"*\" || fields[4] !== \"*\" };",
+  "failedChecks": 15,
+  "subtle": true
+ },
+ {
+  "id": "auto-25-neq-eq-L62",
+  "kind": "neq-eq",
+  "line": 62,
+  "original": "\treturn { minutes, hours, daysOfMonth, months, daysOfWeek, bothDaysRestricted: fields[2] !== \"*\" && fields[4] !== \"*\" };",
+  "mutated": "\treturn { minutes, hours, daysOfMonth, months, daysOfWeek, bothDaysRestricted: fields[2] !== \"*\" && fields[4] === \"*\" };",
+  "failedChecks": 13,
+  "subtle": true
+ },
+ {
+  "id": "auto-26-neq-eq-L62",
+  "kind": "neq-eq",
+  "line": 62,
+  "original": "\treturn { minutes, hours, daysOfMonth, months, daysOfWeek, bothDaysRestricted: fields[2] !== \"*\" && fields[4] !== \"*\" };",
+  "mutated": "\treturn { minutes, hours, daysOfMonth, months, daysOfWeek, bothDaysRestricted: fields[2] === \"*\" && fields[4] !== \"*\" };",
+  "failedChecks": 12,
+  "subtle": true
+ },
+ {
+  "id": "auto-27-drop-not-L66",
+  "kind": "drop-not",
+  "line": 66,
+  "original": "\tif (!(date instanceof Date)) throw new TypeError(\"date must be a Date\");",
+  "mutated": "\tif ((date instanceof Date)) throw new TypeError(\"date must be a Date\");",
+  "failedChecks": 45,
+  "subtle": false
+ },
+ {
+  "id": "auto-28-drop-guard-L67",
+  "kind": "drop-guard",
+  "line": 67,
+  "original": "\tif (Number.isNaN(date.getTime())) throw new RangeError(\"date is invalid\");",
+  "mutated": "",
+  "failedChecks": 2,
+  "subtle": true
+ },
+ {
+  "id": "auto-29-and-or-L73",
+  "kind": "and-or",
+  "line": 73,
+  "original": "\treturn schedule.bothDaysRestricted ? dayOfMonth || dayOfWeek : dayOfMonth && dayOfWeek;",
+  "mutated": "\treturn schedule.bothDaysRestricted ? dayOfMonth || dayOfWeek : dayOfMonth || dayOfWeek;",
+  "failedChecks": 15,
+  "subtle": true
+ },
+ {
+  "id": "auto-30-or-and-L73",
+  "kind": "or-and",
+  "line": 73,
+  "original": "\treturn schedule.bothDaysRestricted ? dayOfMonth || dayOfWeek : dayOfMonth && dayOfWeek;",
+  "mutated": "\treturn schedule.bothDaysRestricted ? dayOfMonth && dayOfWeek : dayOfMonth && dayOfWeek;",
+  "failedChecks": 5,
+  "subtle": true
+ },
+ {
+  "id": "auto-31-plus-minus-L82",
+  "kind": "plus-minus",
+  "line": 82,
+  "original": "\t\tschedule.months.has(date.getUTCMonth() + 1) &&",
+  "mutated": "\t\tschedule.months.has(date.getUTCMonth() - 1) &&",
+  "failedChecks": 4,
+  "subtle": true
+ },
+ {
+  "id": "auto-32-drop-not-L98",
+  "kind": "drop-not",
+  "line": 98,
+  "original": "\t\tif (!schedule.months.has(month + 1)) time = Date.UTC(year, month + 1, 1);",
+  "mutated": "\t\tif (schedule.months.has(month + 1)) time = Date.UTC(year, month + 1, 1);",
+  "failedChecks": 19,
+  "subtle": false
+ },
+ {
+  "id": "auto-33-plus-minus-L98",
+  "kind": "plus-minus",
+  "line": 98,
+  "original": "\t\tif (!schedule.months.has(month + 1)) time = Date.UTC(year, month + 1, 1);",
+  "mutated": "\t\tif (!schedule.months.has(month - 1)) time = Date.UTC(year, month + 1, 1);",
+  "failedChecks": 8,
+  "subtle": true
+ },
+ {
+  "id": "auto-34-drop-not-L99",
+  "kind": "drop-not",
+  "line": 99,
+  "original": "\t\telse if (!dayMatches(schedule, date)) time = Date.UTC(year, month, day + 1);",
+  "mutated": "\t\telse if (dayMatches(schedule, date)) time = Date.UTC(year, month, day + 1);",
+  "failedChecks": 19,
+  "subtle": false
+ },
+ {
+  "id": "auto-35-drop-not-L100",
+  "kind": "drop-not",
+  "line": 100,
+  "original": "\t\telse if (!schedule.hours.has(hour)) time = Date.UTC(year, month, day, hour + 1);",
+  "mutated": "\t\telse if (schedule.hours.has(hour)) time = Date.UTC(year, month, day, hour + 1);",
+  "failedChecks": 17,
+  "subtle": false
+ },
+ {
+  "id": "auto-36-drop-not-L101",
+  "kind": "drop-not",
+  "line": 101,
+  "original": "\t\telse if (!schedule.minutes.has(date.getUTCMinutes())) time += MINUTE;",
+  "mutated": "\t\telse if (schedule.minutes.has(date.getUTCMinutes())) time += MINUTE;",
+  "failedChecks": 17,
+  "subtle": false
+ }
+]
