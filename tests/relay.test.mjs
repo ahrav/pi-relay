@@ -32,13 +32,13 @@ async function load(options) {
 }
 const writeConfig = (dir, config) => writeFileSync(join(dir, "relay.json"), JSON.stringify(config));
 
-test("adds the policy section for a session with the subagent tool", async () => {
+test("adds the policy section for a session with the Agent tool", async () => {
 	const fake = await load();
 	const ctx = createContext({ cwd: projectDir });
 	const event = startEvent();
 	await fake.fire("before_agent_start", event, ctx);
 	const section = event.systemPromptOptions.sections.relay;
-	assert.match(section, /authorization the `subagent` tool asks for/);
+	assert.match(section, /Standing instruction from the operator/);
 	assert.match(section, /two or more independent pieces/);
 	assert.match(section, /Each child is a `focus` agent/);
 	assert.match(section, /at most 8 at a time/);
@@ -75,21 +75,22 @@ test("registers nothing inside a child session", async () => {
 	const fake = await load();
 	assert.equal(fake.handlers.size, 0);
 	assert.equal(fake.commands.size, 0);
+	assert.equal(fake.listeners.size, 0);
 });
 
-test("adds no section when the subagent tool is missing", async () => {
+test("adds no section when the Agent tool is missing", async () => {
 	const fake = await load({ tools: ["read", "bash"], active: ["read", "bash"] });
 	const ctx = createContext({ cwd: projectDir });
 	const event = startEvent();
 	await fake.fire("before_agent_start", event, ctx);
 	assert.equal(event.systemPromptOptions.sections.relay, undefined);
-	assert.equal(ctx.status.get("relay"), "relay: pi-subagents is not loaded");
+	assert.equal(ctx.status.get("relay"), "relay: subagents is not loaded");
 });
 
-test("declares the subagent tool when it is registered and inactive", async () => {
-	const fake = await load({ tools: ["read", "subagent", "subagents_enable"], active: ["read", "subagents_enable"] });
+test("declares the Agent tool when it is registered and inactive", async () => {
+	const fake = await load({ tools: ["read", "Agent", "extra"], active: ["read", "extra"] });
 	await fake.fire("before_agent_start", startEvent(), createContext({ cwd: projectDir }));
-	assert.deepEqual(fake.activeTools(), ["read", "subagents_enable", "subagent"]);
+	assert.deepEqual(fake.activeTools(), ["read", "extra", "Agent"]);
 });
 
 test("applies the policy only to models that match the orchestrator patterns", async () => {
@@ -227,22 +228,35 @@ test("appends a skill profile note when the model reads a profiled SKILL.md", as
 	assert.equal(await fake.fire("tool_result", { toolName: "bash", isError: false, input: { command: "cat /skills/triage/SKILL.md" }, content }, ctx), undefined);
 });
 
-test("writes one dispatch record per subagent call that reports children", async () => {
+test("hands the subagents package the directory of the focus role", async () => {
 	const fake = await load();
-	const ctx = createContext({ cwd: projectDir });
-	const result = { details: { results: [{ agent: "focus", model: "prov/worker:high", exitCode: 0, usage: { turns: 4, cost: 0.5 } }, { agent: "focus", model: "prov/worker:high", exitCode: 1, usage: { turns: 2, cost: 0.1 } }] } };
-	await fake.fire("tool_execution_end", { toolName: "subagent", result, isError: false, durationMs: 1234 }, ctx);
-	await fake.fire("tool_execution_end", { toolName: "subagent", result: { details: {} }, isError: true }, ctx);
-	await fake.fire("tool_execution_end", { toolName: "bash", result: {}, isError: false }, ctx);
-	const lines = readFileSync(join(agentDir, "relay", "dispatch.jsonl"), "utf8").trim().split("\n");
-	assert.equal(lines.length, 1);
-	const record = JSON.parse(lines[0]);
-	assert.equal(record.session, "session-1");
-	assert.equal(record.durationMs, 1234);
-	assert.deepEqual(record.children, [
-		{ agent: "focus", model: "prov/worker:high", exitCode: 0, turns: 4, cost: 0.5 },
-		{ agent: "focus", model: "prov/worker:high", exitCode: 1, turns: 2, cost: 0.1 },
-	]);
+	const dirs = [];
+	fake.pi.events.emit("subagents:roles", dirs);
+	assert.equal(dirs.length, 1);
+	assert.match(readFileSync(join(dirs[0], "focus.md"), "utf8"), /^---\nname: focus\n/);
+});
+
+test("writes one dispatch record for each finished pass of a child", async () => {
+	const fake = await load();
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, createContext({ cwd: projectDir }));
+	const ended = { name: "parser", role: "focus", state: "done", model: "prov/worker", effort: "high", cwd: projectDir, durationMs: 1234, turns: 4, cost: 0.5 };
+	fake.pi.events.emit("subagents:ended", ended);
+	fake.pi.events.emit("subagents:ended", { ...ended, name: "lexer", state: "failed" });
+	const [first, second] = readFileSync(join(agentDir, "relay", "dispatch.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+	assert.deepEqual([first.session, first.cwd, first.durationMs, first.failed], ["session-1", projectDir, 1234, false]);
+	assert.deepEqual(first.children, [{ name: "parser", agent: "focus", model: "prov/worker:high", exitCode: 0, turns: 4, cost: 0.5 }]);
+	assert.deepEqual([second.failed, second.children[0].exitCode], [true, 1]);
+});
+
+test("the policy variant for the Agent tool names it, fills every placeholder, and fits the size budget", async () => {
+	writeConfig(agentDir, { policyPath: join(dirname(fileURLToPath(import.meta.url)), "..", "evals", "policy", "v2", "policy.md") });
+	const fake = await load();
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));
+	const section = event.systemPromptOptions.sections.relay;
+	assert.match(section, /one `Agent` call per child, each with `subagent_type: "focus"`, at most 8 at a time/);
+	assert.doesNotMatch(section, /\{\{|`subagent` tool|workflow|16 KiB/);
+	assert.ok(section.length < 1800, `section is ${section.length} characters`);
 });
 
 test("validateConfig names the wrong field", async () => {

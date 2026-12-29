@@ -20,11 +20,6 @@
       "./extensions/relay/index.ts"
     ]
   },
-  "pi-subagents": {
-    "agents": [
-      "./agents"
-    ]
-  },
   "files": [
     "extensions",
     "agents",

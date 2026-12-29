@@ -8,7 +8,7 @@ of sessions on an orchestrator model. `docs/spec.md` is the design.
 | `extensions/relay/index.ts` | Handlers, `/relay`, status, dispatch log |
 | `extensions/relay/config.ts` | `relay.json` loading, validation, model patterns |
 | `extensions/relay/policy.ts`, `policy.md` | Policy template and rendering |
-| `agents/focus.md` | The worker agent pi-subagents runs for one piece |
+| `agents/focus.md` | The role the subagents package runs for one piece |
 | `tests/` | Extension tests with a fake `pi`; eval grader validation |
 | `scripts/bench.mjs` | Load time, handler time, policy size |
 | `evals/run.mjs`, `evals/report.mjs` | Eval runner and summary |
@@ -22,7 +22,7 @@ of sessions on an orchestrator model. `docs/spec.md` is the design.
 - After code changes, run `npm test` and `npm run typecheck`. After a change to
   a handler, run `npm run bench`.
 - Never stash or discard working changes. Preserve concurrent user edits.
-- The extension makes no model call and registers nothing in a pi-subagents
+- The extension makes no model call and registers nothing in a
   child process. Tests cover both.
 - `extensions/relay/policy.md` and `agents/focus.md` change only through an
   eval: run the candidate as a policy variant on the train bundles, check it

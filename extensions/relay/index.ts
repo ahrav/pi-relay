@@ -8,7 +8,7 @@ import { profileNote, renderPolicy, TemplateCache } from "./policy.ts";
 /**
  * pi-relay adds one section to the system prompt of a session whose model
  * matches the configured orchestrator patterns. The section authorizes
- * delegation through the `subagent` tool, states when to split a request, and
+ * delegation through the `Agent` tool of the subagents package, states when to split a request, and
  * defines the brief each child receives. The session's model reads the
  * section and chooses which pieces to delegate. The extension makes no model
  * call.
@@ -17,14 +17,22 @@ import { profileNote, renderPolicy, TemplateCache } from "./policy.ts";
 const SECTION = "relay";
 const MODE_ENTRY = "relay-mode";
 const MODES: readonly RelayMode[] = ["off", "auto", "always"];
-const PACKAGED_TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "policy.md");
+const TOOL = "Agent";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PACKAGED_TEMPLATE = join(HERE, "policy.md");
+const AGENTS_DIR = join(HERE, "..", "..", "agents");
 
-interface ChildRecord {
-	agent?: string;
-	model?: string;
-	exitCode?: number;
-	turns?: number;
-	cost?: number;
+/** The fields this extension reads from the subagents package's `subagents:ended` event. */
+interface Ended {
+	name: string;
+	role: string;
+	state: "done" | "failed" | "stopped";
+	model: string;
+	effort: string;
+	cwd: string;
+	durationMs: number;
+	turns: number;
+	cost: number;
 }
 
 export default function relay(pi: ExtensionAPI) {
@@ -43,12 +51,12 @@ export default function relay(pi: ExtensionAPI) {
 	const loadConfig = (ctx: ExtensionContext): RelayConfig => configs.load(agentDir, ctx.cwd, ctx.isProjectTrusted());
 	const effectiveMode = (config: RelayConfig): RelayMode => sessionMode ?? config.mode;
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
-	const hasSubagentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === "subagent");
+	const hasAgentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === TOOL);
 
 	/** Why the policy is inactive, or undefined when it applies to this session. */
 	function inactiveReason(ctx: ExtensionContext, config: RelayConfig): string | undefined {
 		if (effectiveMode(config) === "off") return "off";
-		if (!hasSubagentTool()) return "pi-subagents is not loaded";
+		if (!hasAgentTool()) return "subagents is not loaded";
 		if (!matchesModel(config.orchestrators, modelName(ctx))) return "model is not an orchestrator";
 		return undefined;
 	}
@@ -68,7 +76,14 @@ export default function relay(pi: ExtensionAPI) {
 		}
 	}
 
+	// The subagents package asks for role directories each time it looks up a role.
+	pi.events.on("subagents:roles", (dirs) => {
+		(dirs as string[]).push(AGENTS_DIR);
+	});
+
+	let sessionId = "";
 	pi.on("session_start", async (_event, ctx) => {
+		sessionId = ctx.sessionManager.getSessionId();
 		restoreMode(ctx);
 		showStatus(ctx, loadConfig(ctx));
 	});
@@ -107,9 +122,9 @@ export default function relay(pi: ExtensionAPI) {
 		const profile = skill ? config.profiles[skill] : undefined;
 		const section = profile && skill ? `${text}\n\n${profileNote(skill, profile, config)}` : text;
 		sections[SECTION] = section;
-		// The policy text names the `subagent` tool, so that tool is declared for this run.
+		// The policy text names the `Agent` tool, so that tool is declared for this run.
 		const active = pi.getActiveTools();
-		if (!active.includes("subagent")) pi.setActiveTools([...active, "subagent"]);
+		if (!active.includes(TOOL)) pi.setActiveTools([...active, TOOL]);
 		// Appending the section to event.systemPrompt preserves an earlier handler's replacement text.
 		if (!event.systemPrompt.includes(section)) {
 			return { systemPrompt: `${event.systemPrompt}\n\n<${SECTION}>\n${section}\n</${SECTION}>` };
@@ -128,13 +143,11 @@ export default function relay(pi: ExtensionAPI) {
 		return { content: [...event.content, { type: "text", text: `\n\n${profileNote(skill, profile, config)}` }] };
 	});
 
-	// Each finished `subagent` call that reports children appends one record to the dispatch log.
-	pi.on("tool_execution_end", async (event, ctx) => {
-		if (event.toolName !== "subagent") return;
-		const results = (event.result?.details?.results ?? []) as Array<{ agent?: string; model?: string; exitCode?: number; usage?: { turns?: number; cost?: number } }>;
-		if (results.length === 0) return;
-		const children: ChildRecord[] = results.map((child) => ({ agent: child.agent, model: child.model, exitCode: child.exitCode, turns: child.usage?.turns, cost: child.usage?.cost }));
-		const record = { time: new Date().toISOString(), session: ctx.sessionManager.getSessionId(), cwd: ctx.cwd, durationMs: event.durationMs, failed: event.isError, children };
+	// Each finished pass of a child appends one record to the dispatch log.
+	pi.events.on("subagents:ended", (data) => {
+		const ended = data as Ended;
+		const child = { name: ended.name, agent: ended.role, model: `${ended.model}:${ended.effort}`, exitCode: ended.state === "done" ? 0 : 1, turns: ended.turns, cost: ended.cost };
+		const record = { time: new Date().toISOString(), session: sessionId, cwd: ended.cwd, durationMs: ended.durationMs, failed: ended.state !== "done", children: [child] };
 		try {
 			mkdirSync(join(agentDir, "relay"), { recursive: true });
 			appendFileSync(join(agentDir, "relay", "dispatch.jsonl"), `${JSON.stringify(record)}\n`);

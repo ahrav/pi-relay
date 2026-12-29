@@ -1,10 +1,11 @@
 // A minimal stand-in for pi's ExtensionAPI and ExtensionContext. It records
 // what the extension registers and lets a test fire events at the handlers.
 
-export function createFakePi({ tools = ["read", "bash", "subagent"], active = ["read", "bash", "subagent"] } = {}) {
+export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["read", "bash", "Agent"] } = {}) {
 	const handlers = new Map();
 	const commands = new Map();
 	const entries = [];
+	const listeners = new Map();
 	let activeTools = [...active];
 	const pi = {
 		on: (event, handler) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
@@ -14,12 +15,19 @@ export function createFakePi({ tools = ["read", "bash", "subagent"], active = ["
 		setActiveTools: (names) => {
 			activeTools = [...names];
 		},
+		events: {
+			on: (channel, handler) => listeners.set(channel, [...(listeners.get(channel) ?? []), handler]),
+			emit: (channel, data) => {
+				for (const handler of listeners.get(channel) ?? []) handler(data);
+			},
+		},
 		appendEntry: (customType, data) => entries.push({ type: "custom", customType, data }),
 	};
 	return {
 		pi,
 		handlers,
 		commands,
+		listeners,
 		entries,
 		activeTools: () => [...activeTools],
 		/** Fires an event and returns the last handler result that is not undefined. */

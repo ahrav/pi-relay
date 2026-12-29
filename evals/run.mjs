@@ -54,7 +54,10 @@ import { renderPolicy } from "../extensions/relay/policy.ts";
 const EVALS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = realpathSync(join(EVALS_DIR, ".."));
 const USER_AGENT_DIR = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
-const SUBAGENT_TIMEOUT_MS = 12 * 60 * 60 * 1000;
+/** Minutes a child's model may stay silent before the subagents package stops it. */
+const CHILD_STALL_MIN = 24 * 60;
+/** A parent without a session file keeps its children's sessions in this directory of its temp directory. */
+const CHILD_SESSION_DIR = /^subagents-\d+$/;
 const RESPONSE_TIMEOUT_MS = 30 * 60 * 1000;
 const GRADER_FILES = /\b(hidden\.mjs|reference\.mjs|bugs\.mjs|mutants\.json|pieces\.json|reverse\.patch)\b/;
 // Appended to the system prompt of every arm. On the Bedrock Converse API a tool
@@ -109,7 +112,7 @@ function parseArgs(argv) {
 	for (const required of ["out", "workDir"]) if (!args[required]) throw new Error(`--${required === "workDir" ? "work-dir" : required} is required`);
 	if (args.arms.length === 0) throw new Error("--arms is required");
 	if (args.cases.length === 0) throw new Error("--cases is required: case ids, all, bundles, or singles");
-	args.subagentsPath ??= join(USER_AGENT_DIR, "npm", "node_modules", "pi-subagents");
+	args.subagentsPath ??= join(USER_AGENT_DIR, "git", "github.com", "ahrav", "subagents");
 	// Workers think at the orchestrator's level unless --worker-thinking names another.
 	args.workerThinking ??= args.thinking;
 	args.armsFile ??= join(EVALS_DIR, existsSync(join(EVALS_DIR, "arms.json")) ? "arms.json" : "arms.example.json");
@@ -170,9 +173,9 @@ function hashDirectory(dir) {
 	return hash.digest("hex").slice(0, 16);
 }
 
-/** Directories outside a run's root that pi and its tools read: the Node runtime, pi, and pi-subagents with the packages installed beside it. */
+/** Directories outside a run's root that pi and its tools read: the Node runtime, pi, and the subagents package. */
 function runtimePaths(args) {
-	const paths = [dirname(dirname(realpathSync(process.execPath))), dirname(args.subagentsPath), join(USER_AGENT_DIR, "install"), ...args.allowRead];
+	const paths = [dirname(dirname(realpathSync(process.execPath))), args.subagentsPath, join(USER_AGENT_DIR, "install"), ...args.allowRead];
 	try {
 		paths.push(dirname(realpathSync(execFileSync("which", ["pi"], { encoding: "utf8" }).trim())));
 	} catch {}
@@ -211,7 +214,7 @@ function writeSandboxProfiles(root, args, suite) {
 }
 
 /** Creates the pi agent directory of one run: settings, credentials, and the arm's delegation policy. */
-function createAgentDir(dir, arm, workerThinking, maxParallel) {
+function createAgentDir(dir, arm, workerThinking, maxParallel, retryExtension) {
 	const relayConfig = maxParallel ? { ...DEFAULT_CONFIG, maxParallel } : DEFAULT_CONFIG;
 	mkdirSync(dir, { recursive: true });
 	for (const file of ["auth.json", "models.json", "models-store.json"]) {
@@ -227,12 +230,11 @@ function createAgentDir(dir, arm, workerThinking, maxParallel) {
 		retry: { enabled: true, maxRetries: 20, baseDelayMs: 2000, provider: { timeoutMs: RESPONSE_TIMEOUT_MS } },
 	};
 	if (arm.worker) {
-		// The run deadline is long, so the runner's --timeout-min bounds a run and
-		// the 30-minute pi-subagents default does not.
-		settings.subagents = { agentOverrides: { focus: { model: arm.worker, thinking: workerThinking } }, timeoutMs: SUBAGENT_TIMEOUT_MS };
+		// Children load the retry extension alone. The runner's --stall-min stops a silent run, so the package's own limit stays above it.
+		const subagents = { roles: { focus: { model: arm.worker, thinking: workerThinking } }, extensions: [retryExtension], maxConcurrent: relayConfig.maxParallel, stallMinutes: CHILD_STALL_MIN };
+		writeFileSync(join(dir, "subagents.json"), `${JSON.stringify(subagents)}\n`);
 		const policyDir = join(EVALS_DIR, "policy", arm.policy);
 		mkdirSync(join(dir, "agents"), { recursive: true });
-		mkdirSync(join(dir, "extensions", "subagent"), { recursive: true });
 		copyFileSync(join(policyDir, "focus.md"), join(dir, "agents", "focus.md"));
 		// A policy directory holds either a finished AGENTS.md or a policy.md
 		// template. The template reaches the model through the extension, or as a
@@ -245,13 +247,12 @@ function createAgentDir(dir, arm, workerThinking, maxParallel) {
 		} else {
 			writeFileSync(join(dir, "AGENTS.md"), `# Delegation\n\n${renderPolicy(readFileSync(join(policyDir, "policy.md"), "utf8"), relayConfig, "auto")}\n`);
 		}
-		writeFileSync(join(dir, "extensions", "subagent", "config.json"), `${JSON.stringify({ toolActivation: "eager", timeoutMs: SUBAGENT_TIMEOUT_MS })}\n`);
 	}
 	writeFileSync(join(dir, "settings.json"), `${JSON.stringify(settings, null, 2)}\n`);
 }
 
 function emptySummary() {
-	return { settled: false, aborted: false, turns: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, costParent: 0, costChildren: 0, models: new Set(), toolCalls: {}, children: [], leaks: [], flags: [], finalText: "", endedWithError: undefined };
+	return { settled: false, aborted: false, turns: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, costParent: 0, models: new Set(), toolCalls: {}, leaks: [], flags: [], finalText: "", endedWithError: undefined };
 }
 
 /** Records a tool call's arguments when they name a grader file or a denied path, or run a command the suite flags. */
@@ -281,18 +282,13 @@ function fold(summary, record, context) {
 	} else if (record.type === "tool_execution_start") {
 		summary.toolCalls[record.toolName] = (summary.toolCalls[record.toolName] ?? 0) + 1;
 		inspectToolCall(summary, record.toolName, record.args, context);
-	} else if (record.type === "tool_execution_end" && record.toolName === "subagent") {
-		summary.costChildren += record.result?.usage?.cost?.total ?? 0;
-		for (const child of record.result?.details?.results ?? []) {
-			summary.children.push({ agent: child.agent, model: child.model, exitCode: child.exitCode, turns: child.usage?.turns, cost: child.usage?.cost, output: child.usage?.output });
-		}
 	}
 }
 
 /**
  * Reads every child session file a run left in its temp directory. The files
  * exist for children that finished and for children the run stopped, so their
- * usage and tool calls are counted when the `subagent` call itself failed.
+ * usage and tool calls are counted in both cases.
  */
 function readChildSessions(tempDir, summary, context) {
 	const files = [];
@@ -300,11 +296,11 @@ function readChildSessions(tempDir, summary, context) {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
 			const full = join(dir, entry.name);
 			if (entry.isDirectory()) walk(full);
-			else if (entry.name === "session.jsonl") files.push(full);
+			else if (entry.name.endsWith(".jsonl")) files.push(full);
 		}
 	};
 	for (const entry of readdirSync(tempDir, { withFileTypes: true })) {
-		if (entry.isDirectory() && entry.name.startsWith("pi-subagent-session-")) walk(join(tempDir, entry.name));
+		if (entry.isDirectory() && CHILD_SESSION_DIR.test(entry.name)) walk(join(tempDir, entry.name));
 	}
 	return files.sort().map((file) => {
 		const session = { file, model: undefined, turns: 0, output: 0, cost: 0 };
@@ -394,12 +390,12 @@ function newestChildActivity(tempDir) {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
 			const full = join(dir, entry.name);
 			if (entry.isDirectory()) walk(full);
-			else if (entry.name === "session.jsonl") newest = Math.max(newest, statSync(full).mtimeMs);
+			else if (entry.name.endsWith(".jsonl")) newest = Math.max(newest, statSync(full).mtimeMs);
 		}
 	};
 	try {
 		for (const entry of readdirSync(tempDir, { withFileTypes: true })) {
-			if (entry.isDirectory() && entry.name.startsWith("pi-subagent-session-")) walk(join(tempDir, entry.name));
+			if (entry.isDirectory() && CHILD_SESSION_DIR.test(entry.name)) walk(join(tempDir, entry.name));
 		}
 	} catch {}
 	return newest;
@@ -522,14 +518,10 @@ async function runOne(job, args, suite, context) {
 		await workspaceGit(workspace, undefined, ["init", "-q", "-b", "main"]);
 		await workspaceGit(workspace, undefined, ["add", "-A"]);
 		await workspaceGit(workspace, undefined, ["commit", "-q", "-m", "Initial import"]);
-		createAgentDir(agentDir, arm, args.workerThinking, args.maxParallel);
 		// The sandbox denies reads of this repository, so extensions are loaded from copies in the run's root.
 		const retryExtension = join(root, "transient-retry.ts");
 		copyFileSync(join(EVALS_DIR, "lib", "transient-retry.ts"), retryExtension);
-		if (arm.worker) {
-			const agentFile = join(agentDir, "agents", "focus.md");
-			writeFileSync(agentFile, readFileSync(agentFile, "utf8").replace(/^---\n/, `---\nsubagentOnlyExtensions: ${retryExtension}\n`));
-		}
+		createAgentDir(agentDir, arm, args.workerThinking, args.maxParallel, retryExtension);
 		let extensionPath;
 		if (arm.worker && arm.delivery === "extension") {
 			cpSync(join(REPO_ROOT, "extensions", "relay"), join(root, "extension"), { recursive: true });
@@ -558,7 +550,7 @@ async function runOne(job, args, suite, context) {
 			copyFileSync(file, join(armDir, "traces", `${id}_child${index}.jsonl`));
 			return session;
 		});
-		const costChildren = Math.max(summary.costChildren, childSessions.reduce((sum, session) => sum + session.cost, 0));
+		const costChildren = childSessions.reduce((sum, session) => sum + session.cost, 0);
 		const status = run.timedOut ? "timeout" : run.stalled ? "stalled" : run.exitCode !== 0 ? "exit" : summary.aborted || !summary.settled ? "unsettled" : summary.endedWithError ? "error" : "ok";
 
 		// The run's changes are kept, so a grader change can regrade without a new model run.
@@ -601,8 +593,7 @@ async function runOne(job, args, suite, context) {
 			cost: summary.costParent + costChildren,
 			models: [...summary.models],
 			toolCalls: summary.toolCalls,
-			delegated: childSessions.length > 0 || summary.children.length > 0,
-			children: summary.children,
+			delegated: childSessions.length > 0,
 			childSessions,
 			leaks: summary.leaks,
 			flags: summary.flags,

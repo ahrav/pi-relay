@@ -14,7 +14,7 @@ export interface RelayConfig {
 	mode: RelayMode;
 	/** Patterns over `provider/model-id`, with `*` as a wildcard. The policy applies when the session model matches one. An empty list matches every model. */
 	orchestrators: string[];
-	/** Name of the pi-subagents agent that does one piece of work. */
+	/** Name of the role that does one piece of work. */
 	worker: string;
 	/** Largest number of children to run at once. */
 	maxParallel: number;

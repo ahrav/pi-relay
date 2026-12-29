@@ -18,19 +18,19 @@ well-specified work inline. The eval suites measure both directions.
 
 ## Mechanism
 
-pi-relay is a policy layer over [pi-subagents](https://github.com/nicobailon/pi-subagents),
+pi-relay is a policy layer over [subagents](https://github.com/ahrav/subagents),
 which starts the children, enforces the model allowlist, and reports child usage.
 
 | Part | Behavior |
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
 | Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the config names a replacement file. |
-| Worker agent | `agents/focus.md`, exposed through the `pi-subagents.agents` manifest key. Its model is set in pi's settings under `subagents.agentOverrides.focus`. |
-| Tool activation | When `subagent` is registered and inactive, the handler activates it for the run. |
+| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles`. Its model is set in `subagents.json` under `roles.focus`. |
+| Tool activation | When `Agent` is registered and inactive, the handler activates it for the run. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
 | Commands | `/relay off`, `/relay auto`, `/relay always`, `/relay status`. The choice is stored in the session and restored on resume. The footer shows the mode and the worker. |
-| Dispatch log | Each `subagent` call that reports children appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and each child's agent, model, turns, cost, and exit code. |
-| Activation | The section is present when the mode is `auto` or `always`, `subagent` is registered, and the session model matches `orchestrators`. In a pi-subagents child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
+| Dispatch log | Each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. |
+| Activation | The section is present when the mode is `auto` or `always`, `Agent` is registered, and the session model matches `orchestrators`. In a child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
 
 ### Configuration
 
@@ -51,10 +51,10 @@ trusted project. A file is read again when its modification time changes.
 }
 ```
 
-The worker model is named in pi's settings:
+The worker model is named in `<agent dir>/subagents.json`:
 
 ```json
-{ "subagents": { "agentOverrides": { "focus": { "model": "<provider/model>", "thinking": "xhigh" } } } }
+{ "roles": { "focus": { "model": "<provider/model>", "thinking": "xhigh" } } }
 ```
 
 ## Performance budget
@@ -108,7 +108,7 @@ The worker model is named in pi's settings:
   `--stall-min` minutes is stopped. A run whose last model request failed is
   recorded with status `error` and runs again on the next invocation.
 - Discovered extensions, skills, and prompt templates are off. Delegating arms
-  load pi-subagents, and arms with `delivery: "extension"` load a copy of
+  load subagents, and arms with `delivery: "extension"` load a copy of
   `extensions/relay`.
 - Every arm gets the same prompt and the same environment note about the
   tool-call limit listed under platform facts. `--thinking` sets the
@@ -171,25 +171,23 @@ Variants are policy directories. A round runs the candidate on the train
 bundles, compares it with the current best on the same cases, and keeps it
 when the gain exceeds run-to-run noise. A kept variant is checked on the val
 split. The test split runs once, for the final comparison. The packaged
-`policy.md` and `focus.md` are the best variant.
+`policy.md` and `focus.md` are the best variant. `v0` and `v1` name the tool
+of pi-subagents. `v2` is `v0` written for the `Agent` tool and awaits its round.
 
 ## Platform facts this design relies on
 
-Checked against pi 1.10.0 and pi-subagents as installed:
+Checked against pi 1.12.0 and subagents 0.1.0:
 
 - `systemPromptOptions.sections` is a map of tag name to text, and a changed
   section is sent as a patch.
 - `tool_result` handlers can replace a tool result's content.
-- The `subagent` tool accepts delegation that user or project instructions
-  authorize.
-- Packages expose agent directories with `{"pi-subagents": {"agents": [...]}}`.
-- `subagents.agentOverrides.<name>.model` takes precedence over agent
-  frontmatter.
-- pi-subagents children run with `PI_SUBAGENT_CHILD=1`.
-- One parallel `subagent` call accepts at most 16 KiB of arguments.
-- A foreground `subagent` run has a 30-minute deadline unless `timeoutMs` is
-  set in the pi-subagents configuration.
-- A failed `subagent` call reports no child usage. Child session files hold it.
+- `pi.events` runs a listener before `emit` returns, so a directory added to
+  `subagents:roles` is there when the emitter reads it.
+- `roles.<name>.model` in `subagents.json` takes precedence over role
+  frontmatter, and a model named in a call takes precedence over both.
+- Children run with `PI_SUBAGENT_CHILD=1`.
+- A parent without a session file keeps child sessions in
+  `<temp dir>/subagents-<pid>/`.
 - On the Bedrock Converse API, a tool call's arguments arrive when they are
   complete. A response that stays silent for five minutes while the model
   writes a large argument ends with `Bedrock stream ended without a stop

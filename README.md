@@ -6,21 +6,24 @@ orchestrator gives each large, independent piece of a request to a child
 agent, and each child works in a fresh context on a worker model with a brief
 for that piece alone. The orchestrator checks the reports and integrates them.
 
-pi-relay needs [pi-subagents](https://github.com/nicobailon/pi-subagents),
-which starts the children.
+pi-relay needs [subagents](https://github.com/ahrav/subagents), which starts
+the children.
 
 ## Install
 
 ```bash
-pi install npm:pi-subagents
+pi install git:github.com/ahrav/subagents
 pi install git:github.com/ahrav/pi-relay
 ```
 
-Name the worker model in `~/.pi/agent/settings.json`:
+Name the worker model in `~/.pi/agent/subagents.json`:
 
 ```json
-{ "subagents": { "agentOverrides": { "focus": { "model": "<provider/model>", "thinking": "xhigh" } } } }
+{ "roles": { "focus": { "model": "<provider/model>", "thinking": "xhigh" } } }
 ```
+
+Until the packaged policy has been through an eval with the `Agent` tool, point
+`policyPath` in `relay.json` at `evals/policy/v2/policy.md` of this package.
 
 ## Use
 
@@ -43,7 +46,7 @@ The footer shows `relay: <mode> → <worker>` while the policy is active.
 |---|---|---|
 | `mode` | `"auto"` | `off`, `auto`, or `always` |
 | `orchestrators` | `[]` | Patterns over `provider/model-id`, with `*` as a wildcard. The policy applies when the session model matches one. An empty list matches every model. |
-| `worker` | `"focus"` | The pi-subagents agent that does one piece |
+| `worker` | `"focus"` | The role that does one piece |
 | `maxParallel` | `8` | Largest number of children at once |
 | `briefDir` | `".relay"` | Directory for brief files, relative to the working directory |
 | `policyPath` | packaged policy | A policy template that replaces `extensions/relay/policy.md` |
@@ -52,8 +55,8 @@ The footer shows `relay: <mode> → <worker>` while the policy is active.
 The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
 edit it, and point `policyPath` at the copy.
 
-Each delegation appends a record to `~/.pi/agent/relay/dispatch.jsonl` with the
-children's agent, model, turns, and cost.
+Each finished pass of a child appends a record to
+`~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns, and cost.
 
 ## Develop
 
