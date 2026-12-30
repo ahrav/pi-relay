@@ -40,7 +40,7 @@ test("adds the policy section for a session with the Agent tool", async () => {
 	const section = event.systemPromptOptions.sections.relay;
 	assert.match(section, /Standing instruction from the operator/);
 	assert.match(section, /two or more independent pieces/);
-	assert.match(section, /Each child is a `focus` agent/);
+	assert.match(section, /each with `subagent_type: "focus"`/);
 	assert.match(section, /at most 8 at a time/);
 	assert.doesNotMatch(section, /\{\{/);
 	assert.equal(ctx.status.get("relay"), "relay: auto → focus");
@@ -149,11 +149,11 @@ test("reads the project config only in a trusted project, and it overrides the u
 	const fake = await load();
 	const trusted = startEvent();
 	await fake.fire("before_agent_start", trusted, createContext({ cwd: projectDir, trusted: true }));
-	assert.match(trusted.systemPromptOptions.sections.relay, /`project-worker` agent/);
+	assert.match(trusted.systemPromptOptions.sections.relay, /`subagent_type: "project-worker"`/);
 	assert.match(trusted.systemPromptOptions.sections.relay, /at most 3 at a time/);
 	const untrusted = startEvent();
 	await fake.fire("before_agent_start", untrusted, createContext({ cwd: projectDir, trusted: false }));
-	assert.match(untrusted.systemPromptOptions.sections.relay, /`user-worker` agent/);
+	assert.match(untrusted.systemPromptOptions.sections.relay, /`subagent_type: "user-worker"`/);
 });
 
 test("reports an invalid config once and falls back to defaults", async () => {
@@ -175,12 +175,12 @@ test("picks up a config change without a reload", async () => {
 	const ctx = createContext({ cwd: projectDir });
 	const before = startEvent();
 	await fake.fire("before_agent_start", before, ctx);
-	assert.match(before.systemPromptOptions.sections.relay, /`first` agent/);
+	assert.match(before.systemPromptOptions.sections.relay, /`subagent_type: "first"`/);
 	writeConfig(agentDir, { worker: "second" });
 	utimesSync(join(agentDir, "relay.json"), new Date(), new Date(Date.now() + 5000));
 	const afterChange = startEvent();
 	await fake.fire("before_agent_start", afterChange, ctx);
-	assert.match(afterChange.systemPromptOptions.sections.relay, /`second` agent/);
+	assert.match(afterChange.systemPromptOptions.sections.relay, /`subagent_type: "second"`/);
 });
 
 test("uses a policy template from policyPath, relative to the agent directory", async () => {
@@ -248,8 +248,7 @@ test("writes one dispatch record for each finished pass of a child", async () =>
 	assert.deepEqual([second.failed, second.children[0].exitCode], [true, 1]);
 });
 
-test("the policy variant for the Agent tool names it, fills every placeholder, and fits the size budget", async () => {
-	writeConfig(agentDir, { policyPath: join(dirname(fileURLToPath(import.meta.url)), "..", "evals", "policy", "v2", "policy.md") });
+test("the packaged policy names the Agent tool, fills every placeholder, and fits the size budget", async () => {
 	const fake = await load();
 	const event = startEvent();
 	await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));

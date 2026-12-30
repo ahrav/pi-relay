@@ -22,9 +22,6 @@ Name the worker model in `~/.pi/agent/subagents.json`:
 { "roles": { "focus": { "model": "<provider/model>", "thinking": "xhigh" } } }
 ```
 
-Until the packaged policy has been through an eval with the `Agent` tool, point
-`policyPath` in `relay.json` at `evals/policy/v2/policy.md` of this package.
-
 ## Use
 
 The policy is on in `auto` mode after install.

@@ -170,9 +170,10 @@ split. One repository is held out in the test split. Repositories:
 Variants are policy directories. A round runs the candidate on the train
 bundles, compares it with the current best on the same cases, and keeps it
 when the gain exceeds run-to-run noise. A kept variant is checked on the val
-split. The test split runs once, for the final comparison. The packaged
-`policy.md` and `focus.md` are the best variant. `v0` and `v1` name the tool
-of pi-subagents. `v2` is `v0` written for the `Agent` tool and awaits its round.
+split. The test split runs once, for the final comparison. `v0` and `v1` name
+the tool of pi-subagents. The packaged `policy.md` and `focus.md` are `v2`: `v0`
+written for the `Agent` tool. `v2` is packaged ahead of its round, since `Agent`
+is the tool that subagents registers, and its round is still to run.
 
 ## Platform facts this design relies on
 
