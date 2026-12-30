@@ -1,8 +1,8 @@
-Standing instruction from the operator. It is the authorization the `subagent` tool asks for.
+Standing instruction from the operator. It authorizes delegation through the `Agent` tool.
 
 {{when}}
 
-Launch the children in one `subagent` call with `workflow: "parallel"` and `async: false`, at most {{maxParallel}} at a time. Each child is a `{{worker}}` agent.
+Start the children in one message with one `Agent` call per child, each with `subagent_type: "{{worker}}"`, at most {{maxParallel}} at a time. They run in the background, and each report arrives as a message. After the launch, end your turn, or do work of your own that touches none of their files.
 
 Write one brief per child. A brief holds one piece and states:
 
@@ -12,8 +12,8 @@ Write one brief per child. A brief holds one piece and states:
 - the acceptance criteria;
 - the evidence to report.
 
-Keep a brief short: name the paths and the criteria, and leave the source text out. The whole `subagent` call must stay under 16 KiB.
+Keep a brief short: name the paths and the criteria, and leave the source text out.
 
-Pieces that change different files share the working directory. Leave `worktree` unset.
+Pieces that change different files share the working directory.
 
-When the children return, check each report against its acceptance criteria and run the project's checks yourself. Send a piece back to a `{{worker}}` child when its evidence is missing or a check fails.
+When a child reports, check the report against its acceptance criteria. When all have reported, run the project's checks yourself. When evidence is missing, a check fails, or a child ends with a question, send the correction or the answer to that same child with `steer_subagent`. It continues with everything it has read.
