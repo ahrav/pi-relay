@@ -62,6 +62,7 @@ test("leaves the session as it is while the mode is off, and without a config fi
 		const ctx = createContext({ cwd: projectDir });
 		assert.deepEqual(await traces(await quiet(), ctx), untouched);
 		assert.equal(ctx.notifications.length, 0);
+		assert.equal(existsSync(join(agentDir, "relay.json")), config !== undefined, "no file comes");
 	}
 });
 
