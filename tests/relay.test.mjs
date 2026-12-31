@@ -251,7 +251,7 @@ test("/relay sets the session mode, records it, and restores it from the branch"
 	const fake = await load();
 	const ctx = createContext({ cwd: projectDir, branch: fake.entries });
 	await fake.commands.get("relay").handler("always", ctx);
-	assert.deepEqual(fake.entries, [{ type: "custom", customType: "relay-mode", data: { mode: "always" } }]);
+	assert.deepEqual(fake.entries, [{ type: "custom", customType: "relay-mode", data: { mode: "always", from: "off" } }]);
 	const event = startEvent();
 	await fake.fire("before_agent_start", event, ctx);
 	assert.match(event.systemPromptOptions.sections.relay, /including a request that holds one piece/);
@@ -285,6 +285,21 @@ test("reads the project config only in a trusted project, and it overrides the u
 	const untrusted = startEvent();
 	await fake.fire("before_agent_start", untrusted, createContext({ cwd: projectDir, trusted: false }));
 	assert.match(untrusted.systemPromptOptions.sections.relay, /`subagent_type: "user-worker"`/);
+
+	const text = async (trusted) => {
+		const event = startEvent();
+		await fake.fire("before_agent_start", event, createContext({ cwd: projectDir, trusted }));
+		return event.systemPromptOptions.sections.relay;
+	};
+	const auto = await text(true);
+	writeConfig(join(projectDir, ".pi"), { worker: "project-worker", mode: "always" });
+	assert.notEqual(await text(true), auto, "the project turns auto into always");
+	assert.equal(await text(false), untrusted.systemPromptOptions.sections.relay);
+});
+
+test("a read tool of another form passes", async () => {
+	const fake = await load();
+	assert.equal(await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: ["/skills/triage/SKILL.md"] }, content: [] }, createContext({ cwd: projectDir })), undefined);
 });
 
 test("a project names no policy file, and its fields count where /relay turned the policy on", async () => {

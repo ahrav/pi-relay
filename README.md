@@ -16,6 +16,16 @@ pi install git:github.com/ahrav/subagents
 pi install git:github.com/ahrav/pi-relay
 ```
 
+It needs [subagents](https://github.com/ahrav/subagents) with its pull request 25,
+which names the session that looks a role up. With an older one `~/.pi/agent/relay.json`
+alone counts for a pass that starts while pi reloads, and sessions that share one
+event bus share the role.
+
+**The first reload that brings this version in place of one from ahead of 31 December
+2026:** leave the mode as it is until pi has reloaded. The older version leaves no word
+of the role that it gave or of the line in the footer, so a waiting pass of `focus`
+finds no role, and a client can keep that line, where the file says `off` by then.
+
 Name the worker model in `~/.pi/agent/subagents.json`:
 
 ```json

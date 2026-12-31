@@ -35,12 +35,18 @@ const GIVEN = Symbol.for("pi-relay.sessions-with-the-role");
 const slots = globalThis as { [GIVEN]?: WeakMap<Session["sessionManager"], string> };
 const given = (slots[GIVEN] ??= new WeakMap());
 
+/** What `/relay` leaves in the session. `from` is the mode that held until then, and an entry of a version ahead of this one has none. */
+interface Choice {
+	mode?: RelayMode;
+	from?: RelayMode;
+}
+
 /** The mode that `/relay` chose last on the current branch of the session. */
 function chosenMode({ sessionManager }: Session): RelayMode | undefined {
 	let chosen: RelayMode | undefined;
 	for (const entry of sessionManager.getBranch()) {
 		if (entry.type !== "custom" || entry.customType !== MODE_ENTRY) continue;
-		const mode = (entry.data as { mode?: RelayMode } | undefined)?.mode;
+		const mode = (entry.data as Choice | undefined)?.mode;
 		if (mode && MODES.includes(mode)) chosen = mode;
 	}
 	return chosen;
@@ -99,11 +105,16 @@ export default function relay(pi: ExtensionAPI) {
 
 	/**
 	 * Whether the role stays with a session where the policy is off now. The subagents package looks a role up when a pass is asked for, and again when a
-	 * pass that waited starts and when a child goes on. So a session that got the role keeps it, and so does one in which `/relay` was used: there the
-	 * policy can have been on under a version of this extension that left no other word.
+	 * pass that waited starts and when a child goes on. So a session that got the role keeps it, and so does one whose entries say that the policy was on,
+	 * or can have been: a version ahead of this one gave the role in each mode and left no other word of it.
 	 */
 	const keeps = ({ sessionManager }: Session): boolean =>
-		given.get(sessionManager) === sessionManager.getSessionId() || sessionManager.getEntries().some((entry) => entry.type === "custom" && entry.customType === MODE_ENTRY);
+		given.get(sessionManager) === sessionManager.getSessionId() ||
+		sessionManager.getEntries().some((entry) => {
+			if (entry.type !== "custom" || entry.customType !== MODE_ENTRY) return false;
+			const { mode, from } = (entry.data as Choice | undefined) ?? {};
+			return mode !== "off" || from !== "off";
+		});
 	const give = ({ sessionManager }: Session) => void given.set(sessionManager, sessionManager.getSessionId());
 
 	/** Whether a lookup that named no session, ahead of `session_start`, got the role by the word of the user's file. */
@@ -113,6 +124,8 @@ export default function relay(pi: ExtensionAPI) {
 	pi.events.on("subagents:roles", (data) => {
 		const dirs = data as RoleDirs;
 		const asking = dirs.ctx ?? session;
+		// Sessions of one process can share an event bus. Each copy of this extension answers for its own.
+		if (session && asking?.sessionManager !== session.sessionManager) return;
 		if (asking) {
 			if (readConfig(asking).mode !== "off") give(asking);
 			if (keeps(asking)) dirs.push(AGENTS_DIR);
@@ -175,8 +188,9 @@ export default function relay(pi: ExtensionAPI) {
 	// When the model reads the SKILL.md of a profiled skill, the profile note is appended to that tool result.
 	pi.on("tool_result", async (event, ctx) => {
 		if (event.toolName !== "read" || event.isError) return;
-		const path = (event.input as { path?: string } | undefined)?.path;
-		if (!path || basename(path) !== "SKILL.md") return;
+		// Another extension can replace `read` by a tool with a path of another form.
+		const path = (event.input as { path?: unknown } | undefined)?.path;
+		if (typeof path !== "string" || basename(path) !== "SKILL.md") return;
 		const config = loadConfig(ctx);
 		const skill = basename(dirname(path));
 		const profile = config.profiles[skill];
@@ -210,7 +224,7 @@ export default function relay(pi: ExtensionAPI) {
 		},
 		handler: async (args, ctx) => {
 			const choice = args.trim();
-			if (MODES.includes(choice as RelayMode)) pi.appendEntry(MODE_ENTRY, { mode: choice });
+			if (MODES.includes(choice as RelayMode)) pi.appendEntry(MODE_ENTRY, { mode: choice, from: loadConfig(ctx).mode });
 			else if (choice !== "" && choice !== "status") {
 				ctx.ui.notify("usage: /relay off | auto | always | status", "warning");
 				return;
