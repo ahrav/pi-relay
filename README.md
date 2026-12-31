@@ -69,9 +69,9 @@ off there, and otherwise it goes by the mode of that moment.
 
 `~/.pi/agent/relay.json` turns the policy on, or `/relay` does in one session. Where
 it is on, `.pi/relay.json` of a trusted project can turn it off for its sessions and
-set each field but `policyPath`. There a role is a name of at most 64 letters, digits and
-`. : _ -`, and `briefDir` is a folder below the project, of at most 200 of these letters,
-digits, `. / _ -`. Where a project's file holds another value, or does not open, a warning
+set each field but `policyPath`. There a role or a skill is a name of at most 64 letters,
+digits and `. : _ -`, and `briefDir` is a folder below the project, of at most 200 letters,
+digits and `. / _ -`, with no link out of the project on its way. Where a project's file holds another value, or does not open, a warning
 names the reason and the project counts as `off` until it is mended. A value that these
 rules refuse goes into `~/.pi/agent/relay.json`.
 
@@ -97,8 +97,8 @@ end of a pass names no session. It ends each by `AgentSessionRuntime.dispose()`,
 tells the extensions first. `session.dispose()` alone tells them nothing: the line in the
 footer stays, and a role or a record from ahead of the first handler is lost.
 
-For more than one agent directory it starts a process
-each with `PI_CODING_AGENT_DIR` set, since the extension reads the directory of the
+Such a program sets `PI_CODING_AGENT_DIR` to an absolute path and leaves it as it is, and
+starts a process for each agent directory, since the extension reads the directory of the
 process.
 
 While the mode is `auto` or `always`, each finished pass of a child appends a

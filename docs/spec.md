@@ -39,15 +39,16 @@ which starts the children, enforces the model allowlist, and reports child usage
 `/relay`, `.pi/relay.json` of a trusted project overrides it field by field. pi asks
 nobody for trust where that file is all that a repository brings. So the user alone
 turns the policy on, and `policyPath` in a project's file is refused: a clone could
-name any file of the user and put its text into the prompt. The roles that a project
-names are plain names and its `briefDir` is a folder below it, since both stand in a
-text that speaks in the user's name. A link that leads out of the project is not
+name any file of the user and put its text into the prompt. The roles and the skills
+that a project names are plain names, and its `briefDir` is a folder below it, since
+each stands in a text that speaks in the user's name. No link out of the project is
 followed. A `.pi` that is a file holds no config, and one that does not open, as a
-folder without rights or a link in a circle, counts as off. A change counts at the
-next prompt, and at once for the role and the dispatch log. A file that stands there and does not open, parse or
-validate counts as `mode: "off"` until it reads, since it can be the one that said
-`off`. In a session with a UI, a warning at the
-next prompt names it. A mode chosen with `/relay` still holds.
+folder without rights or a link in a circle, counts as off.
+
+A change counts at the next prompt, and at once for the role and the dispatch log. A
+file that stands there and does not open, parse or validate counts as `mode: "off"`
+until it reads, since it can be the one that said `off`. In a session with a UI, a
+warning at the next prompt names it. A mode chosen with `/relay` still holds.
 
 ```json
 {

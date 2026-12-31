@@ -1,5 +1,5 @@
 import { appendFileSync, mkdirSync } from "node:fs";
-import { basename, dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { ConfigLoader, matchesModel, type RelayConfig, type RelayMode } from "./config.ts";
@@ -69,7 +69,8 @@ export default function relay(pi: ExtensionAPI) {
 	// A child session runs one piece and receives no policy section.
 	if (process.env.PI_SUBAGENT_CHILD === "1") return;
 
-	const agentDir = getAgentDir();
+	// A program can name the directory by a relative path and change its own working directory later.
+	const agentDir = resolve(getAgentDir());
 	const notices: string[] = [];
 	const configs = new ConfigLoader((message) => notices.push(message));
 	const templates = new TemplateCache();
@@ -80,8 +81,8 @@ export default function relay(pi: ExtensionAPI) {
 	let session: Session | undefined;
 	/** Whether a handler told it. Until then a lookup can be one of another session, on an event bus that both use. */
 	let sure = false;
-	/** Whether the footer holds a line of this extension. */
-	let shown = false;
+	/** The user interface whose footer holds a line of this extension. A program can give a session another one. */
+	let shownOn: ExtensionContext["ui"] | undefined;
 	/** Whether the session of this copy ends. A later handler of that event can still choose a model. */
 	let closed = false;
 
@@ -110,12 +111,17 @@ export default function relay(pi: ExtensionAPI) {
 		return undefined;
 	}
 
+	function clearStatus() {
+		shownOn?.setStatus(SECTION, undefined);
+		shownOn = undefined;
+	}
+
 	function showStatus(ctx: ExtensionContext, config: RelayConfig) {
-		if (!ctx.hasUI || closed) return;
 		const reason = inactiveReason(ctx, config);
-		if (reason === "off" && !shown) return;
-		shown = reason !== "off";
-		ctx.ui.setStatus(SECTION, reason === "off" ? undefined : reason ? `relay: ${reason}` : `relay: ${config.mode} → ${config.worker}`);
+		if (reason === "off" || shownOn !== ctx.ui) clearStatus();
+		if (!ctx.hasUI || closed || reason === "off") return;
+		shownOn = ctx.ui;
+		ctx.ui.setStatus(SECTION, reason ? `relay: ${reason}` : `relay: ${config.mode} → ${config.worker}`);
 	}
 
 	/**
@@ -164,8 +170,7 @@ export default function relay(pi: ExtensionAPI) {
 	pi.on("session_shutdown", async (_event, ctx) => {
 		know(ctx);
 		closed = true;
-		if (shown) ctx.ui.setStatus(SECTION, undefined);
-		shown = false;
+		clearStatus();
 	});
 
 	pi.on("input", async (event, ctx) => {
@@ -243,6 +248,7 @@ export default function relay(pi: ExtensionAPI) {
 			return items.length > 0 ? items : null;
 		},
 		handler: async (args, ctx) => {
+			know(ctx);
 			const choice = args.trim();
 			if (MODES.includes(choice as RelayMode)) pi.appendEntry(MODE_ENTRY, { mode: choice, from: loadConfig(ctx).mode });
 			else if (choice !== "" && choice !== "status") {
