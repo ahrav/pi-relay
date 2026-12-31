@@ -1,5 +1,5 @@
-import { lstatSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { join, sep } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
 
@@ -87,6 +87,19 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 	return out;
 }
 
+/**
+ * Holds a project's file to what a repository may say. Its values stand in the policy text, which speaks in the user's name, so each is a role name or a
+ * folder of the project, and none is a file of the user or a sentence.
+ */
+function checkProject(value: Partial<RelayConfig>) {
+	if (value.policyPath !== undefined) throw new Error("policyPath belongs in relay.json of the agent directory");
+	for (const role of [value.worker, ...Object.values(value.profiles ?? {}).map((profile) => profile.agent)])
+		if (role !== undefined && !/^[\w.:-]{1,64}$/.test(role)) throw new Error("a role in a project's file is a name of letters, digits and . : _ -");
+	const dir = value.briefDir;
+	if (dir !== undefined && (!/^[\w./-]{1,200}$/.test(dir) || dir.startsWith("/") || dir.split("/").includes("..")))
+		throw new Error("briefDir in a project's file is a folder below the project");
+}
+
 interface CachedFile {
 	/** Undefined for a file that does not open. */
 	text: string | undefined;
@@ -121,24 +134,27 @@ export class ConfigLoader {
 		this.#report = report;
 	}
 
-	#read(path: string, ofProject: boolean): Partial<RelayConfig> | undefined {
+	/** `project` is the folder that a project's file belongs to. */
+	#read(path: string, project?: string): Partial<RelayConfig> | undefined {
 		let text: string | undefined;
 		let value: Partial<RelayConfig> | undefined;
 		let why = "";
 		try {
+			// A repository can hold a link to any file of the user.
+			if (project !== undefined && !realpathSync(path).startsWith(realpathSync(project) + sep)) throw new Error("it leads out of the project");
 			text = readFileSync(path, "utf8");
 		} catch (error) {
 			if (isAbsent(path)) {
 				this.#cache.delete(path);
 				return {};
 			}
-			why = String(error);
+			why = error instanceof Error ? error.message : String(error);
 		}
 		const cached = this.#cache.get(path);
 		if (cached && cached.text === text) return cached.value;
 		try {
 			if (text !== undefined) value = validateConfig(JSON.parse(text), path);
-			if (ofProject && value?.policyPath !== undefined) throw new Error("policyPath belongs in relay.json of the agent directory");
+			if (project !== undefined && value) checkProject(value);
 		} catch (error) {
 			value = undefined;
 			why = error instanceof Error ? error.message : String(error);
@@ -150,9 +166,9 @@ export class ConfigLoader {
 
 	/** `chosen` is the mode that `/relay` set in the session, ahead of the files. */
 	load(agentDir: string, cwd: string, projectTrusted: boolean, chosen?: RelayMode): RelayConfig {
-		const user = this.#read(join(agentDir, "relay.json"), false);
+		const user = this.#read(join(agentDir, "relay.json"));
 		const usersMode = chosen ?? (user ? (user.mode ?? DEFAULT_CONFIG.mode) : "off");
-		const project = projectTrusted && usersMode !== "off" ? this.#read(join(cwd, ".pi", "relay.json"), true) : {};
+		const project = projectTrusted && usersMode !== "off" ? this.#read(join(cwd, ".pi", "relay.json"), cwd) : {};
 		const mode = chosen ?? (project ? (project.mode ?? usersMode) : "off");
 		return { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles }, mode };
 	}

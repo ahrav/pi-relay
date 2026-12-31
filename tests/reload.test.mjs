@@ -31,7 +31,7 @@ const records = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split(
  * `lookups` has the number of role directories of each lookup. With `names` false the stand-in is a version that names no session. `list` takes pi-relay
  * into the list of extensions or out of it, from the next reload on.
  */
-async function start({ names = true, relay = true, trusted = false, eventBus } = {}) {
+async function start({ names = true, relay = true, trusted = false, eventBus, onStart = () => {} } = {}) {
 	const lookups = [];
 	const errors = [];
 	const paths = relay ? [RELAY] : [];
@@ -51,6 +51,7 @@ async function start({ names = true, relay = true, trusted = false, eventBus } =
 			pi.on("session_start", (_event, ctx) => {
 				context = ctx;
 				look();
+				onStart();
 			});
 		}],
 		// The packages of a host load in the order of their rows, with the one of the subagents ahead.
@@ -151,12 +152,29 @@ test("sessions that share an event bus each get their own answer", async () => {
 	assert.deepEqual(off.took(), [0], "pi-relay is out of its list");
 });
 
-test("a session in which an older version of pi-relay left a choice keeps the role", async () => {
-	const s = await start({ relay: false });
-	s.session.sessionManager.appendCustomEntry("relay-mode", { mode: "off" });
-	s.list(true);
+test("a session in which an older version of pi-relay left a choice keeps the role, and an entry of another form is no word", async () => {
+	for (const [data, count] of [[{ mode: "off" }, 1], [{ mode: "off", from: "auto" }, 1], [{ mode: "off", from: "off" }, 0], [{ mode: "off", from: "typo" }, 0], [{ mode: "typo" }, 0], [{}, 0], [undefined, 0]]) {
+		const s = await start({ relay: false });
+		s.session.sessionManager.appendCustomEntry("relay-mode", data);
+		s.list(true);
+		await s.session.reload();
+		assert.deepEqual(s.took(), [0, count], JSON.stringify(data));
+	}
+});
+
+test("a lookup of another session on the same event bus, while this one reloads, leaves that session no word", async () => {
+	writeFileSync(userFile, '{"mode":"auto"}');
+	const eventBus = createEventBus();
+	const other = await start({ eventBus, relay: false });
+	const s = await start({ eventBus, onStart: () => other.look() });
+	assert.deepEqual(other.took(), [0, 1], "without a bus of its own it gets the role for that moment");
+	rmSync(userFile);
+	s.list(false);
 	await s.session.reload();
-	assert.deepEqual(s.took(), [0, 1]);
+	other.took();
+	other.list(true);
+	await other.session.reload();
+	assert.deepEqual(other.took(), [0]);
 });
 
 test("the trust of a project counts from the moment in which it changes", async () => {
