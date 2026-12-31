@@ -31,7 +31,7 @@ type Session = Pick<ExtensionContext, "cwd" | "isProjectTrusted" | "sessionManag
 type RoleDirs = string[] & { readonly ctx?: Session };
 
 /** The id of each session that was given the role, by its manager. It lies outside this file's copy, since a reload brings a new copy to the same session. */
-const GIVEN = Symbol.for("pi-relay.given");
+const GIVEN = Symbol.for("pi-relay.sessions-with-the-role");
 const slots = globalThis as { [GIVEN]?: WeakMap<Session["sessionManager"], string> };
 const given = (slots[GIVEN] ??= new WeakMap());
 
@@ -101,22 +101,35 @@ export default function relay(pi: ExtensionAPI) {
 	}
 
 	/**
-	 * The subagents package looks a role up when a pass is asked for, and again when a pass that waited starts and when a child goes on. So a role that a
-	 * session was given stays with it. The first lookups come in that package's own `session_start`, where a pass that waited over a reload can start, ahead
-	 * of the one below. A version of that package that names no session leaves the user's own file as the only word at that moment.
+	 * Whether the role stays with a session where the policy is off now. The subagents package looks a role up when a pass is asked for, and again when a
+	 * pass that waited starts and when a child goes on. So a session that got the role keeps it, and so does one in which `/relay` was used: there the
+	 * policy can have been on under a version of this extension that left no other word.
 	 */
+	const keeps = ({ sessionManager }: Session): boolean =>
+		given.get(sessionManager) === sessionManager.getSessionId() || sessionManager.getEntries().some((entry) => entry.type === "custom" && entry.customType === MODE_ENTRY);
+	const give = ({ sessionManager }: Session) => void given.set(sessionManager, sessionManager.getSessionId());
+
+	/** Whether a lookup that named no session, ahead of `session_start`, got the role by the word of the user's file. */
+	let unnamed = false;
+	// The first lookup comes in the `session_start` of the subagents package, ahead of the one below, and a pass that waited over a reload can start there.
+	// A version of that package that names no session leaves the user's file as the only word at that moment.
 	pi.events.on("subagents:roles", (data) => {
 		const dirs = data as RoleDirs;
 		const asking = dirs.ctx ?? session;
-		const on = (asking ? readConfig(asking) : configs.load(agentDir, process.cwd(), false)).mode !== "off";
-		if (asking && on) given.set(asking.sessionManager, asking.sessionManager.getSessionId());
-		if (on || (asking && given.get(asking.sessionManager) === asking.sessionManager.getSessionId())) dirs.push(AGENTS_DIR);
+		if (asking) {
+			if (readConfig(asking).mode !== "off") give(asking);
+			if (keeps(asking)) dirs.push(AGENTS_DIR);
+		} else if (configs.load(agentDir, process.cwd(), false).mode !== "off") {
+			unnamed = true;
+			dirs.push(AGENTS_DIR);
+		}
 	});
 
 	/** Passes that ended ahead of `session_start`: the subagents package tells of them in its own handler of that event. */
 	const early: Ended[] = [];
 	pi.on("session_start", async (_event, ctx) => {
 		showStatus(ctx, loadConfig(ctx));
+		if (unnamed) give(ctx);
 		for (const ended of early.splice(0)) record(ended);
 	});
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));

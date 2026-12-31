@@ -80,7 +80,7 @@ test("a session in which nothing turned the policy on gets no role, also over a 
 	assert.deepEqual(s.took(), [0, 0, 0, 0]);
 });
 
-test("a role that a session was given stays with it behind /relay off, and over each reload", async () => {
+test("a role that a session was given stays with it when the policy goes off, and over each reload", async () => {
 	const s = await start();
 	await s.session.prompt("/relay auto");
 	s.look();
@@ -90,6 +90,13 @@ test("a role that a session was given stays with it behind /relay off, and over 
 	s.look();
 	await s.session.reload();
 	assert.deepEqual(s.took(), [0, 1, 1, 1, 1, 1]);
+
+	writeFileSync(userFile, '{"mode":"auto"}');
+	const next = await start();
+	writeFileSync(userFile, '{"mode":"off"}');
+	await next.session.reload();
+	next.look();
+	assert.deepEqual(next.took(), [1, 1, 1], "on and off again by the file");
 });
 
 test("the first lookup behind a reload goes by the file and the choice of that moment, with no lookup ahead of it", async () => {
@@ -127,24 +134,40 @@ test("no other session gets the role that one was given", async () => {
 	assert.deepEqual(first.took(), [0], "another session in the same manager");
 });
 
-test("the trust of a project counts from the moment in which it changes", async () => {
-	writeFileSync(projectFile, '{"mode":"auto"}');
-	const s = await start();
-	s.look();
-	s.end();
-	assert.deepEqual([s.took(), records()], [[0, 0], 0], "not trusted");
-	s.trust(true);
-	s.look();
-	s.end();
-	assert.deepEqual([s.took(), records()], [[1], 1], "trusted");
+test("a session in which /relay was used keeps the role, whatever version of pi-relay it ran with", async () => {
+	const s = await start({ relay: false });
+	s.session.sessionManager.appendCustomEntry("relay-mode", { mode: "off" });
+	s.list(true);
+	await s.session.reload();
+	assert.deepEqual(s.took(), [0, 1]);
+});
 
-	rmSync(projectFile);
-	const next = await start({ trusted: true });
-	next.trust(false);
-	writeFileSync(projectFile, '{"mode":"auto"}');
-	next.look();
-	next.end();
-	assert.deepEqual([next.took(), records()], [[0, 0], 1], "the trust is taken back");
+test("the trust of a project counts from the moment in which it changes", async () => {
+	writeFileSync(userFile, '{"mode":"auto"}');
+	writeFileSync(projectFile, '{"mode":"off"}');
+	const s = await start({ trusted: true });
+	s.look();
+	s.end();
+	assert.deepEqual([s.took(), records()], [[0, 0], 0], "the project says off");
+	s.trust(false);
+	s.look();
+	s.end();
+	assert.deepEqual([s.took(), records()], [[1], 1], "the project has no word");
+	s.trust(true);
+	s.end();
+	assert.equal(records(), 1, "it has its word again");
+});
+
+test("a project turns the policy on nowhere", async () => {
+	for (const user of [undefined, '{"mode":"off"}']) {
+		if (user) writeFileSync(userFile, user);
+		writeFileSync(projectFile, '{"mode":"always"}');
+		const s = await start({ trusted: true });
+		s.look();
+		s.end();
+		await s.session.reload();
+		assert.deepEqual([s.took(), records()], [[0, 0, 0], 0], user);
+	}
 });
 
 test("a version of the subagents package that names no session leaves the user's file as the word for the first lookup", async () => {
@@ -156,4 +179,9 @@ test("a version of the subagents package that names no session leaves the user's
 		await s.session.reload();
 		assert.deepEqual(s.took(), [count, count, count], text);
 	}
+	// The role that it got at the first lookup stays, although no lookup behind session_start asked for it.
+	const s = await start({ names: false });
+	writeFileSync(userFile, '{"mode":"off"}');
+	s.look();
+	assert.deepEqual(s.took(), [1, 1]);
 });

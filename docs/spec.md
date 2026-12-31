@@ -25,19 +25,21 @@ which starts the children, enforces the model allowlist, and reports child usage
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
 | Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the config names a replacement file. |
-| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. A role that was once given stays while pi has the session open, also over a reload, so that a waiting or continued child finds it. Its model is set in `subagents.json` under `roles.focus`. |
+| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. A session that was given the role keeps it while pi has it open, also over a reload, and one in which `/relay` was used keeps it for good, so that a waiting or continued child finds it. Its model is set in `subagents.json` under `roles.focus`. |
 | Tool activation | When `Agent` is registered and inactive, the handler activates it. It stays active when the policy ends in that session. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
 | Commands | `/relay off`, `/relay auto`, `/relay always`, `/relay status`. The choice is stored in the session and restored on resume. The footer shows the mode and the worker. |
 | Dispatch log | While the mode is `auto` or `always`, each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. |
 | Activation | The section is present when the mode is `auto` or `always`, `Agent` is registered, and the session model matches `orchestrators`. In a child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
-| Off | The default. Where nothing turned the policy on in a session, the prompt, the tools, the roles and the footer stay as they are without the extension, the dispatch log gets no record, and `/relay` alone answers. When a session turns the policy off again, an activated `Agent` tool stays, and so does the role while pi has the session open. The default is `off` because settings travel without `relay.json`: a copy of an agent directory, on a worker or for a job, can name this package and lack that file. |
+| Off | The default. Where nothing turned the policy on in a session, the prompt, the tools, the roles and the footer stay as they are without the extension, the dispatch log gets no record, and `/relay` alone answers. When a session turns the policy off again, an activated `Agent` tool and the role stay. The default is `off` because settings travel without `relay.json`: a copy of an agent directory, on a worker or for a job, can name this package and lack that file. |
 
 ### Configuration
 
 `<agent dir>/relay.json`, overridden field by field by `.pi/relay.json` in a
-trusted project. A change counts at the next prompt, and at once for the role
-and the dispatch log. A file that stands there and does not open, parse or
+trusted project. The project's `mode` counts only where the user's file turns the
+policy on: pi asks nobody for trust where `.pi/relay.json` is all that a repository
+brings, so a clone could turn the policy on otherwise. A change counts at the next
+prompt, and at once for the role and the dispatch log. A file that stands there and does not open, parse or
 validate counts as `mode: "off"` until it reads, whatever the other file says,
 since it can be the one that said `off`. In a session with a UI, a warning at the
 next prompt names it. A mode chosen with `/relay` still holds.
@@ -66,8 +68,8 @@ The worker model is named in `<agent dir>/subagents.json`:
 
 - The extension makes no model call.
 - `before_agent_start` reads the two config files, parses one only when it
-  changed, and returns cached policy text. Every other handler returns after a name comparison for events it does
-  not handle.
+  changed, and returns cached policy text. Every other handler returns after a name
+  comparison for events it does not handle.
 - The packaged policy section stays under 1,800 characters. A test enforces it.
 - `npm run bench` reports load time, handler time, and section size.
 
@@ -111,7 +113,7 @@ Checked against pi 1.12.0 and subagents 0.1.0:
   frontmatter, and a model named in a call takes precedence over both.
 - Children run with `PI_SUBAGENT_CHILD=1`.
 - A parent without a session file keeps child sessions in
-  `<temp dir>/subagents-<pid>/`.
+  `<temp dir>/subagents-<random>/`.
 - On the Bedrock Converse API, a tool call's arguments arrive when they are
   complete. A response that stays silent for five minutes while the model
   writes a large argument ends with `Bedrock stream ended without a stop
