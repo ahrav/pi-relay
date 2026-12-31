@@ -11,6 +11,7 @@ export interface SkillProfile {
 }
 
 export interface RelayConfig {
+	/** `off` until a config file or `/relay` turns the policy on, so a session that lacks the file of its user gets no policy. */
 	mode: RelayMode;
 	/** Patterns over `provider/model-id`, with `*` as a wildcard. The policy applies when the session model matches one. An empty list matches every model. */
 	orchestrators: string[];
@@ -27,7 +28,7 @@ export interface RelayConfig {
 }
 
 export const DEFAULT_CONFIG: RelayConfig = {
-	mode: "auto",
+	mode: "off",
 	orchestrators: [],
 	worker: "focus",
 	maxParallel: 8,
@@ -87,14 +88,16 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 
 interface CachedFile {
 	mtimeMs: number;
-	value: Partial<RelayConfig>;
+	/** Undefined for a file that fails to parse or validate. */
+	value: Partial<RelayConfig> | undefined;
 }
 
 /**
  * Loads `relay.json` from the agent directory and, in a trusted project, from
  * `.pi/relay.json`. The project file overrides the user file field by field.
  * A file is parsed again only when its modification time changes. A file that
- * fails to parse or validate is reported once per change and contributes nothing.
+ * fails to parse or validate is reported once per change, and the mode is `off`
+ * until it reads, since it can be the one that said so.
  */
 export class ConfigLoader {
 	#cache = new Map<string, CachedFile>();
@@ -104,7 +107,7 @@ export class ConfigLoader {
 		this.#report = report;
 	}
 
-	#read(path: string): Partial<RelayConfig> {
+	#read(path: string): Partial<RelayConfig> | undefined {
 		if (!existsSync(path)) {
 			this.#cache.delete(path);
 			return {};
@@ -112,11 +115,12 @@ export class ConfigLoader {
 		const mtimeMs = statSync(path).mtimeMs;
 		const cached = this.#cache.get(path);
 		if (cached?.mtimeMs === mtimeMs) return cached.value;
-		let value: Partial<RelayConfig> = {};
+		let value: Partial<RelayConfig> | undefined;
 		try {
 			value = validateConfig(JSON.parse(readFileSync(path, "utf8")), path);
 		} catch (error) {
-			this.#report(error instanceof Error ? error.message : String(error));
+			const why = error instanceof Error ? error.message : String(error);
+			this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. The mode is off until this file reads.`);
 		}
 		this.#cache.set(path, { mtimeMs, value });
 		return value;
@@ -125,7 +129,8 @@ export class ConfigLoader {
 	load(agentDir: string, cwd: string, projectTrusted: boolean): RelayConfig {
 		const user = this.#read(join(agentDir, "relay.json"));
 		const project = projectTrusted ? this.#read(join(cwd, ".pi", "relay.json")) : {};
-		return { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user.profiles, ...project.profiles } };
+		const config = { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles } };
+		return user && project ? config : { ...config, mode: "off" };
 	}
 }
 

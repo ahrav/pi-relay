@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,7 @@ beforeEach(() => {
 	mkdirSync(join(projectDir, ".pi"), { recursive: true });
 	process.env.PI_CODING_AGENT_DIR = agentDir;
 	delete process.env.PI_SUBAGENT_CHILD;
+	writeConfig(agentDir, {});
 });
 after(() => rmSync(workRoot, { recursive: true, force: true }));
 
@@ -30,7 +31,61 @@ async function load(options) {
 	module.default(fake.pi);
 	return fake;
 }
-const writeConfig = (dir, config) => writeFileSync(join(dir, "relay.json"), JSON.stringify(config));
+/** The policy is on in these files unless a test names another mode. */
+const writeConfig = (dir, config) => writeFileSync(join(dir, "relay.json"), JSON.stringify({ mode: "auto", ...config }));
+/** Everything that a run of the extension can change in a session, behind each event that it hears. */
+async function traces(fake, ctx) {
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
+	await fake.fire("model_select", { type: "model_select" }, ctx);
+	await fake.fire("input", { text: "/skill:triage TICKET-1", source: "interactive" }, ctx);
+	const event = startEvent();
+	const results = [await fake.fire("before_agent_start", event, ctx), await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: "/skills/triage/SKILL.md" }, content: [] }, ctx)];
+	const dirs = [];
+	fake.pi.events.emit("subagents:roles", dirs);
+	fake.pi.events.emit("subagents:ended", { name: "a", role: "worker", state: "done", model: "m", effort: "high", cwd: ctx.cwd, durationMs: 1, turns: 1, cost: 0 });
+	return { results, prompt: event.systemPrompt, sections: event.systemPromptOptions.sections, tools: fake.activeTools(), dirs, log: existsSync(join(agentDir, "relay")), statusCalls: ctx.statusCalls };
+}
+const untouched = { results: [undefined, undefined], prompt: "base prompt", sections: {}, tools: ["read"], dirs: [], log: false, statusCalls: 0 };
+
+test("leaves the session as it is while the mode is off, and without a config file", async () => {
+	for (const config of [{ mode: "off", profiles: { triage: { agent: "lane" } } }, undefined]) {
+		if (config) writeConfig(agentDir, config);
+		else rmSync(join(agentDir, "relay.json"));
+		const ctx = createContext({ cwd: projectDir });
+		assert.deepEqual(await traces(await load({ tools: ["read", "Agent"], active: ["read"] }), ctx), untouched);
+		assert.equal(ctx.notifications.length, 0);
+	}
+});
+
+test("a config file that does not read turns the policy off and says so", async () => {
+	for (const dir of [agentDir, join(projectDir, ".pi")]) {
+		writeConfig(agentDir, {});
+		writeFileSync(join(dir, "relay.json"), '{"mode": "off", ');
+		const ctx = createContext({ cwd: projectDir });
+		assert.deepEqual(await traces(await load({ tools: ["read", "Agent"], active: ["read"] }), ctx), untouched);
+		assert.equal(ctx.notifications.length, 1);
+		assert.match(ctx.notifications[0].message, /relay\.json.*The mode is off until this file reads\./s);
+	}
+});
+
+test("/relay auto and /relay off turn the role, the records and the footer on and off", async () => {
+	writeConfig(agentDir, { mode: "off" });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
+	const seen = () => {
+		const dirs = [];
+		fake.pi.events.emit("subagents:roles", dirs);
+		fake.pi.events.emit("subagents:ended", { name: "a", role: "focus", state: "done", model: "m", effort: "high", cwd: projectDir, durationMs: 1, turns: 1, cost: 0 });
+		const log = join(agentDir, "relay", "dispatch.jsonl");
+		return [dirs.length, existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").length : 0, ctx.status.get("relay")];
+	};
+	assert.deepEqual(seen(), [0, 0, undefined]);
+	await fake.commands.get("relay").handler("auto", ctx);
+	assert.deepEqual(seen(), [1, 1, "relay: auto → focus"]);
+	await fake.commands.get("relay").handler("off", ctx);
+	assert.deepEqual(seen(), [0, 1, undefined]);
+});
 
 test("adds the policy section for a session with the Agent tool", async () => {
 	const fake = await load();
@@ -156,13 +211,13 @@ test("reads the project config only in a trusted project, and it overrides the u
 	assert.match(untrusted.systemPromptOptions.sections.relay, /`subagent_type: "user-worker"`/);
 });
 
-test("reports an invalid config once and falls back to defaults", async () => {
+test("reports an invalid config once and adds no section", async () => {
 	writeConfig(agentDir, { mode: "sometimes" });
 	const fake = await load();
 	const ctx = createContext({ cwd: projectDir });
 	const event = startEvent();
 	await fake.fire("before_agent_start", event, ctx);
-	assert.ok(event.systemPromptOptions.sections.relay);
+	assert.equal(event.systemPromptOptions.sections.relay, undefined);
 	assert.equal(ctx.notifications.length, 1);
 	assert.match(ctx.notifications[0].message, /mode must be off, auto, or always/);
 	await fake.fire("before_agent_start", startEvent(), ctx);
@@ -231,6 +286,7 @@ test("appends a skill profile note when the model reads a profiled SKILL.md", as
 test("hands the subagents package the directory of the focus role", async () => {
 	const fake = await load();
 	const dirs = [];
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, createContext({ cwd: projectDir }));
 	fake.pi.events.emit("subagents:roles", dirs);
 	assert.equal(dirs.length, 1);
 	assert.match(readFileSync(join(dirs[0], "focus.md"), "utf8"), /^---\nname: focus\n/);

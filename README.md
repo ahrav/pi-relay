@@ -22,9 +22,15 @@ Name the worker model in `~/.pi/agent/subagents.json`:
 { "roles": { "focus": { "model": "<provider/model>", "thinking": "xhigh" } } }
 ```
 
+Turn the policy on in `~/.pi/agent/relay.json`:
+
+```json
+{ "mode": "auto" }
+```
+
 ## Use
 
-The policy is on in `auto` mode after install.
+The policy is `off` until `relay.json` or `/relay` turns it on.
 
 | Command | Effect |
 |---|---|
@@ -35,13 +41,16 @@ The policy is on in `auto` mode after install.
 
 The footer shows `relay: <mode> → <worker>` while the policy is active.
 
+While the mode is `off`, the session keeps its system prompt, its tools and its
+roles as they are, and no record is written.
+
 ## Configure
 
 `~/.pi/agent/relay.json`, or `.pi/relay.json` in a trusted project:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `mode` | `"auto"` | `off`, `auto`, or `always` |
+| `mode` | `"off"` | `off`, `auto`, or `always` |
 | `orchestrators` | `[]` | Patterns over `provider/model-id`, with `*` as a wildcard. The policy applies when the session model matches one. An empty list matches every model. |
 | `worker` | `"focus"` | The role that does one piece |
 | `maxParallel` | `8` | Largest number of children at once |
@@ -52,8 +61,13 @@ The footer shows `relay: <mode> → <worker>` while the policy is active.
 The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
 edit it, and point `policyPath` at the copy.
 
-Each finished pass of a child appends a record to
-`~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns, and cost.
+A file that does not read, or that names an unknown field, turns the mode `off`
+until it is mended, and a warning names the file. `/relay auto` still works in
+that session.
+
+While the mode is `auto` or `always`, each finished pass of a child appends a
+record to `~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns,
+and cost.
 
 ## Develop
 

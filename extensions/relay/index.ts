@@ -11,7 +11,8 @@ import { profileNote, renderPolicy, TemplateCache } from "./policy.ts";
  * delegation through the `Agent` tool of the subagents package, states when to split a request, and
  * defines the brief each child receives. The session's model reads the
  * section and chooses which pieces to delegate. The extension makes no model
- * call.
+ * call. While the mode is `off`, the default, it answers to `/relay` alone: the
+ * session keeps its prompt, tools, roles and status line, and no record is written.
  */
 
 const SECTION = "relay";
@@ -48,8 +49,14 @@ export default function relay(pi: ExtensionAPI) {
 	/** Skill named by a `/skill:<name>` prompt, applied to the run that prompt starts. */
 	let pendingSkill: string | undefined;
 
-	const loadConfig = (ctx: ExtensionContext): RelayConfig => configs.load(agentDir, ctx.cwd, ctx.isProjectTrusted());
+	/** The config as this session last read it. The events of the subagents package carry no context to read it by. */
+	let last: RelayConfig | undefined;
+	/** Whether the footer holds a line of this extension. */
+	let shown = false;
+
+	const loadConfig = (ctx: ExtensionContext): RelayConfig => (last = configs.load(agentDir, ctx.cwd, ctx.isProjectTrusted()));
 	const effectiveMode = (config: RelayConfig): RelayMode => sessionMode ?? config.mode;
+	const isOff = (): boolean => !last || effectiveMode(last) === "off";
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
 	const hasAgentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === TOOL);
 
@@ -64,6 +71,8 @@ export default function relay(pi: ExtensionAPI) {
 	function showStatus(ctx: ExtensionContext, config: RelayConfig) {
 		if (!ctx.hasUI) return;
 		const reason = inactiveReason(ctx, config);
+		if (reason === "off" && !shown) return;
+		shown = reason !== "off";
 		ctx.ui.setStatus(SECTION, reason === "off" ? undefined : reason ? `relay: ${reason}` : `relay: ${effectiveMode(config)} → ${config.worker}`);
 	}
 
@@ -78,7 +87,7 @@ export default function relay(pi: ExtensionAPI) {
 
 	// The subagents package asks for role directories each time it looks up a role.
 	pi.events.on("subagents:roles", (dirs) => {
-		(dirs as string[]).push(AGENTS_DIR);
+		if (!isOff()) (dirs as string[]).push(AGENTS_DIR);
 	});
 
 	let sessionId = "";
@@ -143,8 +152,9 @@ export default function relay(pi: ExtensionAPI) {
 		return { content: [...event.content, { type: "text", text: `\n\n${profileNote(skill, profile, config)}` }] };
 	});
 
-	// Each finished pass of a child appends one record to the dispatch log.
+	// While the policy is on, each finished pass of a child appends one record to the dispatch log.
 	pi.events.on("subagents:ended", (data) => {
+		if (isOff()) return;
 		const ended = data as Ended;
 		const child = { name: ended.name, agent: ended.role, model: `${ended.model}:${ended.effort}`, exitCode: ended.state === "done" ? 0 : 1, turns: ended.turns, cost: ended.cost };
 		const record = { time: new Date().toISOString(), session: sessionId, cwd: ended.cwd, durationMs: ended.durationMs, failed: ended.state !== "done", children: [child] };

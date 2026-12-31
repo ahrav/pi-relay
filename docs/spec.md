@@ -25,17 +25,20 @@ which starts the children, enforces the model allowlist, and reports child usage
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
 | Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the config names a replacement file. |
-| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles`. Its model is set in `subagents.json` under `roles.focus`. |
+| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. Its model is set in `subagents.json` under `roles.focus`. |
 | Tool activation | When `Agent` is registered and inactive, the handler activates it for the run. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
 | Commands | `/relay off`, `/relay auto`, `/relay always`, `/relay status`. The choice is stored in the session and restored on resume. The footer shows the mode and the worker. |
-| Dispatch log | Each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. |
+| Dispatch log | While the mode is `auto` or `always`, each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. |
 | Activation | The section is present when the mode is `auto` or `always`, `Agent` is registered, and the session model matches `orchestrators`. In a child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
+| Off | The default. The prompt, the tools, the roles, the footer and the disk stay as they are without the extension. `/relay` alone answers. The default is `off` because settings travel without `relay.json`: a copy of an agent directory, on a worker or for a job, can name this package and lack that file. |
 
 ### Configuration
 
 `<agent dir>/relay.json`, overridden field by field by `.pi/relay.json` in a
-trusted project. A file is read again when its modification time changes.
+trusted project. A file is read again when its modification time changes. A
+file that does not parse or validate turns the mode `off` until it reads, since
+it can be the one that said `off`, and a warning names it.
 
 ```json
 {
@@ -73,7 +76,8 @@ The worker model is named in `<agent dir>/subagents.json`:
 - `tests/relay.test.mjs`: the extension against a fake `pi`. It covers the
   section text, activation rules, tool activation, modes and their
   persistence, config precedence, validation, reload, the template override,
-  skill profiles, the dispatch log, and inertness in a child process.
+  skill profiles, the dispatch log, and inertness in a child process and while
+  the mode is `off`.
 - `tests/pieces.test.mjs`: `evals/validate.mjs`, which proves every toolkit
   grader.
 

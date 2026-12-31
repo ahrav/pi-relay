@@ -5,7 +5,7 @@
 //
 //   npm run bench
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,7 @@ const workRoot = join(dirname(fileURLToPath(import.meta.url)), "..", ".test-work
 mkdirSync(workRoot, { recursive: true });
 const root = mkdtempSync(join(workRoot, "bench-"));
 process.env.PI_CODING_AGENT_DIR = root;
+writeFileSync(join(root, "relay.json"), JSON.stringify({ mode: "auto" }));
 
 // pi has its own package loaded before it loads an extension, so that import is outside the measurement.
 await import("@earendil-works/pi-coding-agent");

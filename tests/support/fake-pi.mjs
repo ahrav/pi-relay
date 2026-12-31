@@ -45,19 +45,25 @@ export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["rea
 export function createContext({ cwd, model = { provider: "prov", id: "big-model" }, trusted = true, branch = [], hasUI = true } = {}) {
 	const status = new Map();
 	const notifications = [];
-	return {
+	const context = {
+		statusCalls: 0,
 		cwd,
 		hasUI,
 		model,
 		isProjectTrusted: () => trusted,
 		sessionManager: { getBranch: () => branch, getSessionId: () => "session-1" },
 		ui: {
-			setStatus: (key, text) => (text === undefined ? status.delete(key) : status.set(key, text)),
+			setStatus(key, text) {
+				context.statusCalls++;
+				if (text === undefined) status.delete(key);
+				else status.set(key, text);
+			},
 			notify: (message, level) => notifications.push({ message, level }),
 		},
 		status,
 		notifications,
 	};
+	return context;
 }
 
 /**
