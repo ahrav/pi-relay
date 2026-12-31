@@ -57,7 +57,7 @@ const USER_AGENT_DIR = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi",
 /** Minutes a child's model may stay silent before the subagents package stops it. */
 const CHILD_STALL_MIN = 24 * 60;
 /** A parent without a session file keeps its children's sessions in this directory of its temp directory. */
-const CHILD_SESSION_DIR = /^subagents-\d+$/;
+const CHILD_SESSION_DIR = /^subagents-[A-Za-z0-9]+$/;
 const RESPONSE_TIMEOUT_MS = 30 * 60 * 1000;
 const GRADER_FILES = /\b(hidden\.mjs|reference\.mjs|bugs\.mjs|mutants\.json|pieces\.json|reverse\.patch)\b/;
 // Appended to the system prompt of every arm. On the Bedrock Converse API a tool
