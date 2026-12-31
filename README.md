@@ -22,10 +22,13 @@ alone counts for the first lookup of a session, at its start and at a reload.
 
 **The first reload that brings this version in place of one from ahead of 31 December
 2026:** the older version gave the role `focus` in each mode and leaves no word of it. So
-where a pass of `focus` still waits, or a child of it is to go on later, reload with
-`"mode": "auto"` in `~/.pi/agent/relay.json`, and turn the policy off behind the reload.
-Where the mode is `off` at the reload, such a child finds no role. A client can keep the
-older version's line in the footer where the mode changes in the same step.
+ahead of that reload, run `/relay off` in each session where a pass of `focus` waits or a
+child of it is to go on later, also where the mode is `off` already. Run `/relay auto`
+there where the policy is to stay on. The session keeps the role by that entry, also when
+it is closed and opened again.
+
+Where a child finds `No role is called "focus"`, `/relay auto` gives its session the role,
+and the role stays behind `/relay off`.
 
 Name the worker model in `~/.pi/agent/subagents.json`:
 

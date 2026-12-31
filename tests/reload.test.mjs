@@ -48,10 +48,10 @@ async function start({ names = true, relay = true, trusted = false, eventBus, on
 		additionalExtensionPaths: paths,
 		extensionFactories: [(pi) => {
 			bus = pi.events;
-			pi.on("session_start", (_event, ctx) => {
+			pi.on("session_start", async (_event, ctx) => {
 				context = ctx;
 				look();
-				onStart(look);
+				await onStart({ look, end: (name) => bus.emit("subagents:ended", { ...ended, name }), select: () => session.extensionRunner.emit({ type: "model_select", source: "set" }) });
 			});
 		}],
 		// The packages of a host load in the order of their rows, with the one of the subagents ahead.
@@ -104,18 +104,31 @@ test("a role that a session was given stays with it when the policy goes off, an
 });
 
 test("a role given ahead of session_start stays when the file changes ahead of it", async () => {
-	for (const names of [true, false]) {
+	for (const names of [true, false]) for (const chosen of [false, true]) {
 		writeFileSync(userFile, '{"mode":"auto"}');
 		const s = await start({
 			names,
-			onStart: (again) => {
+			onStart: async ({ look, select }) => {
 				writeFileSync(userFile, '{"mode":"off"}');
-				again();
+				if (chosen) await select();
+				look();
 			},
 		});
 		s.look();
-		assert.deepEqual(s.took(), [1, 1, 1], `names ${names}`);
+		assert.deepEqual(s.took(), [1, 1, 1], `names ${names}, a model chosen ahead of session_start ${chosen}`);
 	}
+});
+
+test("passes that end ahead of session_start are recorded in their order, also where a model is chosen between them", async () => {
+	writeFileSync(userFile, '{"mode":"auto"}');
+	await start({
+		onStart: async ({ end, select }) => {
+			end("first");
+			await select();
+			end("second");
+		},
+	});
+	assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line).children[0].name), ["first", "second"]);
 });
 
 test("the first lookup behind a reload goes by the file and the choice of that moment, with no lookup ahead of it", async () => {

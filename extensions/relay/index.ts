@@ -83,7 +83,16 @@ export default function relay(pi: ExtensionAPI) {
 
 	/** The config files, with the mode that `/relay` chose in the session ahead of theirs. */
 	const readConfig = (from: Session): RelayConfig => configs.load(agentDir, from.cwd, from.isProjectTrusted(), chosenMode(from));
-	const loadConfig = (ctx: ExtensionContext): RelayConfig => readConfig((session = ctx));
+	/** The config for a handler. The first one that runs tells this copy its session, and what came ahead of it goes over to that session, in its order. */
+	function loadConfig(ctx: ExtensionContext): RelayConfig {
+		const first = !session;
+		session = ctx;
+		if (first) {
+			if (unnamed || has(early, ctx)) give(given, ctx);
+			for (const ended of waiting.splice(0)) record(ended);
+		}
+		return readConfig(ctx);
+	}
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
 	const hasAgentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === TOOL);
 
@@ -104,8 +113,8 @@ export default function relay(pi: ExtensionAPI) {
 	}
 
 	/**
-	 * The sessions whose lookups got the role ahead of `session_start`, where this copy does not know its own session yet. Its own one goes over to `given`
-	 * there. So a lookup of another session on the same event bus leaves that session no word.
+	 * The sessions whose lookups got the role while this copy does not know its own session yet. Its own one goes over to `given` in `loadConfig`. So a
+	 * lookup of another session on the same event bus leaves that session no word.
 	 */
 	const early = new WeakMap<Session["sessionManager"], string>();
 	const has = (words: WeakMap<Session["sessionManager"], string>, { sessionManager }: Session) => words.get(sessionManager) === sessionManager.getSessionId();
@@ -141,11 +150,7 @@ export default function relay(pi: ExtensionAPI) {
 
 	/** Passes that ended ahead of `session_start`: the subagents package tells of them in its own handler of that event. */
 	const waiting: Ended[] = [];
-	pi.on("session_start", async (_event, ctx) => {
-		showStatus(ctx, loadConfig(ctx));
-		if (unnamed || has(early, ctx)) give(given, ctx);
-		for (const ended of waiting.splice(0)) record(ended);
-	});
+	pi.on("session_start", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("model_select", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	// A client can keep the footer of a session for the next one.

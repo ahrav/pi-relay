@@ -71,7 +71,7 @@ The worker model is named in `<agent dir>/subagents.json`:
 ## Performance budget
 
 - The extension makes no model call.
-- `before_agent_start` reads the two config files, parses one only when it
+- `before_agent_start` reads the config files that apply, parses one only when it
   changed, and returns cached policy text. Every other handler returns after a name
   comparison for events it does not handle.
 - The packaged policy section stays under 1,800 characters. A test enforces it.
