@@ -39,8 +39,8 @@ which starts the children, enforces the model allowlist, and reports child usage
 trusted project. A change counts at the next prompt, and at once for the role
 and the dispatch log. A file that stands there and does not open, parse or
 validate counts as `mode: "off"` until it reads, whatever the other file says,
-since it can be the one that said `off`. A warning at the next prompt names it.
-A mode chosen with `/relay` still holds.
+since it can be the one that said `off`. In a session with a UI, a warning at the
+next prompt names it. A mode chosen with `/relay` still holds.
 
 ```json
 {
@@ -82,7 +82,8 @@ The worker model is named in `<agent dir>/subagents.json`:
   the mode is `off`.
 - `tests/reload.test.mjs`: the extension in a session of real pi, behind a
   stand-in that asks for the roles in its own `session_start`, as the subagents
-  package does. It covers which lookups get the role over a start and a reload.
+  package does. It covers which lookups get the role over a start, a reload, a
+  new session and a change of the project's trust.
 - `tests/policy.test.mjs`: the packaged policy and role are the ones of
   `evals/policy/v2/`.
 
@@ -103,6 +104,9 @@ Checked against pi 1.12.0 and subagents 0.1.0:
 - `tool_result` handlers can replace a tool result's content.
 - `pi.events` runs a listener before `emit` returns, so a directory added to
   `subagents:roles` is there when the emitter reads it.
+- The array of `subagents:roles` has a property `ctx`, the context of the session
+  that asks, from subagents #25 on. An older version names none. Ahead of
+  `session_start` the user's `relay.json` alone then says whether the role is given.
 - `roles.<name>.model` in `subagents.json` takes precedence over role
   frontmatter, and a model named in a call takes precedence over both.
 - Children run with `PI_SUBAGENT_CHILD=1`.

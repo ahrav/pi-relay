@@ -45,7 +45,8 @@ Where nothing turned the policy on in a session, pi-relay changes nothing there:
 the system prompt, the tools, the roles and the footer stay as they are, and the
 dispatch log gets no record. When the policy is turned off again in a session, two
 things stay: the `Agent` tool where the policy activated it and, while pi has the
-session open, the role `focus`, so that its children can go on.
+session open, the role `focus` where a child was asked for with it, so that its
+children can go on.
 
 ## Configure
 
@@ -65,8 +66,8 @@ The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
 edit it, and point `policyPath` at the copy.
 
 A file that does not open or parse, or that holds an unknown field or a wrong
-value, counts as `mode: "off"` until it is mended, whatever the other file says. A
-warning at the next prompt names it. A mode chosen with `/relay` still holds.
+value, counts as `mode: "off"` until it is mended, whatever the other file says. In
+a session with a UI, a warning at the next prompt names it. A mode chosen with `/relay` still holds.
 
 While the mode is `auto` or `always`, each finished pass of a child appends a
 record to `~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns,
@@ -92,4 +93,4 @@ host which installs this package gets the extension alone. To go there:
 git worktree add ../pi-relay-evals origin/evals && cd ../pi-relay-evals && npm ci
 ```
 
-Its README says how to run them.
+Its `evals/README.md` says how to run them.
