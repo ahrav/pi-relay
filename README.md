@@ -62,7 +62,7 @@ the system prompt, the tools, the roles and the footer stay as they are, and the
 dispatch log gets no record. When the policy is turned off again in a session, two
 things stay with it, so that its children can go on: the `Agent` tool where the
 policy activated it, and the role `focus`. The role stays while pi has the session
-open. In a session that is opened again it stays where `/relay` turned the policy on or
+open, or while a program holds its session manager. In a session that is opened again it stays where `/relay` turned the policy on or
 off there, and otherwise it goes by the mode of that moment.
 
 ## Configure
@@ -78,7 +78,7 @@ below the project.
 | `orchestrators` | `[]` | Patterns over `provider/model-id`, with `*` as a wildcard. The policy applies when the session model matches one. An empty list matches every model. |
 | `worker` | `"focus"` | The role that does one piece |
 | `maxParallel` | `8` | Largest number of children at once |
-| `briefDir` | `".relay"` | Directory for brief files, relative to the working directory |
+| `briefDir` | `".relay"` | Directory for brief files, relative to the working directory. A template of your own can name it as `{{briefDir}}`; the packaged one does not. |
 | `policyPath` | packaged policy | A policy template that replaces `extensions/relay/policy.md` |
 | `profiles` | `{}` | Skill name to `{ "agent", "maxParallel" }`: the agent and limit for that skill's lanes |
 

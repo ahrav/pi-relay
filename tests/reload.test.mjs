@@ -24,7 +24,9 @@ beforeEach(() => {
 });
 
 const ended = { name: "parser", role: "focus", state: "done", model: "prov/worker", effort: "high", cwd: project, durationMs: 1, turns: 1, cost: 0 };
-const records = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").length : 0);
+/** The records of the dispatch log, each as the name of the child and the id of its session. */
+const written = () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).map((line) => [line.children[0].name, line.session]) : []);
+const records = () => written().length;
 
 /**
  * A session of real pi with a stand-in for the subagents package, which loads ahead of pi-relay and looks the role up in its own `session_start`.
@@ -121,14 +123,14 @@ test("a role given ahead of session_start stays when the file changes ahead of i
 
 test("passes that end ahead of session_start are recorded in their order, also where a model is chosen between them", async () => {
 	writeFileSync(userFile, '{"mode":"auto"}');
-	await start({
+	const s = await start({
 		onStart: async ({ end, select }) => {
 			end("first");
 			await select();
 			end("second");
 		},
 	});
-	assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line).children[0].name), ["first", "second"]);
+	assert.deepEqual(written(), ["first", "second"].map((name) => [name, s.session.sessionManager.getSessionId()]));
 });
 
 test("a reload that comes ahead of session_start loses neither the role nor a record", async () => {
@@ -146,7 +148,7 @@ test("a reload that comes ahead of session_start loses neither the role nor a re
 			},
 		});
 		s.look();
-		assert.deepEqual([s.took(), records()], [[1, 1, 1], mode === "auto" ? 1 : 0], `${mode} in the file at the reload`);
+		assert.deepEqual([s.took(), written()], [[1, 1, 1], mode === "auto" ? [["first", s.session.sessionManager.getSessionId()]] : []], `${mode} in the file at the reload`);
 	}
 });
 

@@ -107,12 +107,12 @@ interface CachedFile {
 	value: Partial<RelayConfig> | undefined;
 }
 
-/** Whether nothing stands at the path. A link that leads nowhere stands there. */
+/** Whether nothing stands at the path, also where a part of it is a file or a link in a circle. A link that leads nowhere stands there. */
 function isAbsent(path: string): boolean {
 	try {
 		return lstatSync(path, { throwIfNoEntry: false }) === undefined;
-	} catch {
-		return false;
+	} catch (error) {
+		return ["ENOTDIR", "ELOOP"].includes((error as NodeJS.ErrnoException).code ?? "");
 	}
 }
 
