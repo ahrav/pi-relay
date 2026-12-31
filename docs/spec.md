@@ -39,7 +39,10 @@ which starts the children, enforces the model allowlist, and reports child usage
 `/relay`, `.pi/relay.json` of a trusted project overrides it field by field. pi asks
 nobody for trust where that file is all that a repository brings. So the user alone
 turns the policy on, and `policyPath` in a project's file is refused: a clone could
-name any file of the user and put its text into the prompt. A change counts at the
+name any file of the user and put its text into the prompt. The roles that a project
+names are plain names and its `briefDir` is a folder below it, since both stand in a
+text that speaks in the user's name. A link that leads out of the project is not
+followed. A change counts at the
 next prompt, and at once for the role and the dispatch log. A file that stands there and does not open, parse or
 validate counts as `mode: "off"` until it reads, since it can be the one that said
 `off`. In a session with a UI, a warning at the
@@ -110,6 +113,8 @@ Checked against pi 1.12.0 and subagents 0.1.0:
 - The array of `subagents:roles` has a property `ctx`, the context of the session
   that asks, from subagents #25 on. An older version names none. Ahead of
   `session_start` the user's `relay.json` alone then says whether the role is given.
+- `subagents:ended` names no session, and sessions of one process can share an event
+  bus. The README asks for a bus of its own for each session.
 - `roles.<name>.model` in `subagents.json` takes precedence over role
   frontmatter, and a model named in a call takes precedence over both.
 - Children run with `PI_SUBAGENT_CHILD=1`.

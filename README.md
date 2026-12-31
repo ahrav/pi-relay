@@ -18,13 +18,13 @@ pi install git:github.com/ahrav/pi-relay
 
 It needs [subagents](https://github.com/ahrav/subagents) with its pull request 25,
 which names the session that looks a role up. With an older one `~/.pi/agent/relay.json`
-alone counts for a pass that starts while pi reloads, and sessions that share one
-event bus share the role.
+alone counts for the first lookup of a session, at its start and at a reload.
 
 **The first reload that brings this version in place of one from ahead of 31 December
-2026:** leave the mode as it is until pi has reloaded. The older version leaves no word
-of the role that it gave or of the line in the footer, so a waiting pass of `focus`
-finds no role, and a client can keep that line, where the file says `off` by then.
+2026:** let each waiting pass of `focus` end first, and leave the mode as it is until pi
+has reloaded. The older version gave the role in each mode and leaves no word of it, so a
+pass that still waits finds no role where the mode is `off`. A client can keep the older
+version's line in the footer where the mode changes in the same step.
 
 Name the worker model in `~/.pi/agent/subagents.json`:
 
@@ -61,7 +61,8 @@ policy activated it, and the role `focus`.
 
 `~/.pi/agent/relay.json` turns the policy on, or `/relay` does in one session. Where
 it is on, `.pi/relay.json` of a trusted project can turn it off for its sessions and
-set each field but `policyPath`.
+set each field but `policyPath`. There a role is a plain name, and `briefDir` is a folder
+below the project.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -80,9 +81,10 @@ A file that does not open or parse, or that holds an unknown field or a wrong
 value, counts as `mode: "off"` until it is mended. In a session with a UI, a warning
 at the next prompt names it. A mode chosen with `/relay` still holds.
 
-A program that starts sessions by pi's SDK for more than one agent directory gives
-each a process of its own with `PI_CODING_AGENT_DIR` set, since the extension reads
-the directory of the process.
+A program that runs sessions by pi's SDK gives each an event bus of its own, since the
+end of a pass names no session. For more than one agent directory it starts a process
+each with `PI_CODING_AGENT_DIR` set, since the extension reads the directory of the
+process.
 
 While the mode is `auto` or `always`, each finished pass of a child appends a
 record to `~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns,

@@ -113,12 +113,15 @@ export default function relay(pi: ExtensionAPI) {
 		sessionManager.getEntries().some((entry) => {
 			if (entry.type !== "custom" || entry.customType !== MODE_ENTRY) return false;
 			const { mode, from } = (entry.data as Choice | undefined) ?? {};
-			return mode !== "off" || from !== "off";
+			if (!mode || !MODES.includes(mode)) return false;
+			return from === undefined || [mode, from].some((each) => each === "auto" || each === "always");
 		});
 	const give = ({ sessionManager }: Session) => void given.set(sessionManager, sessionManager.getSessionId());
 
 	/** Whether a lookup that named no session, ahead of `session_start`, got the role by the word of the user's file. */
 	let unnamed = false;
+	/** The sessions whose lookups got the role ahead of `session_start`, where this copy does not know its own session yet. */
+	const early: Array<Session["sessionManager"]> = [];
 	// The first lookup comes in the `session_start` of the subagents package, ahead of the one below, and a pass that waited over a reload can start there.
 	// A version of that package that names no session leaves the user's file as the only word at that moment.
 	pi.events.on("subagents:roles", (data) => {
@@ -127,8 +130,10 @@ export default function relay(pi: ExtensionAPI) {
 		// Sessions of one process can share an event bus. Each copy of this extension answers for its own.
 		if (session && asking?.sessionManager !== session.sessionManager) return;
 		if (asking) {
-			if (readConfig(asking).mode !== "off") give(asking);
-			if (keeps(asking)) dirs.push(AGENTS_DIR);
+			const on = readConfig(asking).mode !== "off";
+			if (on && session) give(asking);
+			else if (on) early.push(asking.sessionManager);
+			if (on || keeps(asking)) dirs.push(AGENTS_DIR);
 		} else if (configs.load(agentDir, process.cwd(), false).mode !== "off") {
 			unnamed = true;
 			dirs.push(AGENTS_DIR);
@@ -136,11 +141,11 @@ export default function relay(pi: ExtensionAPI) {
 	});
 
 	/** Passes that ended ahead of `session_start`: the subagents package tells of them in its own handler of that event. */
-	const early: Ended[] = [];
+	const waiting: Ended[] = [];
 	pi.on("session_start", async (_event, ctx) => {
 		showStatus(ctx, loadConfig(ctx));
-		if (unnamed) give(ctx);
-		for (const ended of early.splice(0)) record(ended);
+		if (unnamed || early.includes(ctx.sessionManager)) give(ctx);
+		for (const ended of waiting.splice(0)) record(ended);
 	});
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("model_select", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
@@ -201,7 +206,7 @@ export default function relay(pi: ExtensionAPI) {
 	/** While the policy is on, each finished pass of a child appends one record to the dispatch log. */
 	function record(ended: Ended) {
 		if (!session) {
-			early.push(ended);
+			waiting.push(ended);
 			return;
 		}
 		if (readConfig(session).mode === "off") return;
