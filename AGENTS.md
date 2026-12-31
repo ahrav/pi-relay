@@ -23,8 +23,8 @@ measure a change.
   a handler, run `npm run bench`.
 - Never stash or discard working changes. Preserve concurrent user edits.
 - The extension makes no model call and registers nothing in a
-  child process. While the mode is `off` it leaves the prompt, the tools, the
-  roles, the footer and the disk as they are. Tests cover the last two.
+  child process. While the mode is `off` it leaves the prompt and the tools as
+  they are and writes no record in the dispatch log. Tests cover each of these.
 - `extensions/relay/policy.md` and `agents/focus.md` change only through an
   eval on the branch `evals`: run the candidate as a policy variant on the train
   bundles, check it on val, and copy the kept variant into the package and into
