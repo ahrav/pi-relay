@@ -41,9 +41,11 @@ The policy is `off` until `relay.json` or `/relay` turns it on.
 
 The footer shows `relay: <mode> → <worker>` while the policy is active.
 
-While the mode is `off`, the session keeps its system prompt and its tools as
-they are, and the dispatch log gets no record. The role `focus` answers to its
-name in every mode, and the model hears of it from the policy alone.
+In a session whose mode is `off`, pi-relay changes nothing: the system prompt,
+the tools, the roles and the footer stay as they are, and the dispatch log gets
+no record. Behind a later `/relay off`, two things of the active policy stay until
+the session ends: the `Agent` tool where the policy activated it, and the role
+`focus`, so that its children can go on.
 
 ## Configure
 
@@ -63,8 +65,8 @@ The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
 edit it, and point `policyPath` at the copy.
 
 A file that does not open or parse, or that names an unknown field, counts as
-`mode: "off"` until it is mended, whatever the other file says. A warning in the
-UI names it. A mode chosen with `/relay` still holds.
+`mode: "off"` until it is mended, whatever the other file says. A warning at the
+next prompt names it. A mode chosen with `/relay` still holds.
 
 While the mode is `auto` or `always`, each finished pass of a child appends a
 record to `~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns,

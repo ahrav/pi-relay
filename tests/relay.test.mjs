@@ -44,11 +44,14 @@ async function traces(fake, ctx) {
 	await fake.fire("session_tree", { type: "session_tree" }, ctx);
 	await fake.fire("input", { text: "/skill:triage TICKET-1", source: "interactive" }, ctx);
 	const event = startEvent();
+	const dirs = [];
+	fake.pi.events.emit("subagents:roles", dirs);
 	const results = [await fake.fire("before_agent_start", event, ctx), await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: "/skills/triage/SKILL.md" }, content: [] }, ctx)];
 	fake.pi.events.emit("subagents:ended", ended);
-	return { results, prompt: event.systemPrompt, sections: event.systemPromptOptions.sections, tools: fake.activeTools(), records: records(), footer: ctx.status.get("relay") };
+	await fake.fire("session_shutdown", { type: "session_shutdown", reason: "quit" }, ctx);
+	return { results, prompt: event.systemPrompt, sections: event.systemPromptOptions.sections, tools: fake.activeTools(), dirs, records: records(), statusCalls: ctx.statusCalls };
 }
-const untouched = { results: [undefined, undefined], prompt: "base prompt", sections: {}, tools: ["read"], records: 0, footer: undefined };
+const untouched = { results: [undefined, undefined], prompt: "base prompt", sections: {}, tools: ["read"], dirs: [], records: 0, statusCalls: 0 };
 const quiet = () => load({ tools: ["read", "Agent"], active: ["read"] });
 
 test("leaves the session as it is while the mode is off, and without a config file", async () => {
@@ -73,42 +76,76 @@ test("a config file that does not open or parse turns the policy off and says so
 		const ctx = createContext({ cwd: projectDir });
 		assert.deepEqual(await traces(await quiet(), ctx), untouched, `${kind} in ${dir}`);
 		assert.equal(ctx.notifications.length, 1);
-		assert.ok(ctx.notifications[0].message.startsWith(`relay: ${file}: `) && ctx.notifications[0].message.endsWith("The mode is off until this file reads."), ctx.notifications[0].message);
+		assert.ok(ctx.notifications[0].message.startsWith(`relay: ${file}: `) && ctx.notifications[0].message.endsWith("It counts as mode off until it reads."), ctx.notifications[0].message);
 		rmSync(file);
 	}
 });
 
-test("a config that changes to off, or that breaks at the same modification time, ends the records at once", async () => {
+test("a config that changes to off, or that breaks, at the same modification time ends the records at once", async () => {
 	for (const text of ['{"mode":"off"}', '{"mode":"aut']) {
 		writeConfig(agentDir, {});
 		const file = join(agentDir, "relay.json");
+		const time = new Date(1_800_000_000_000);
+		utimesSync(file, time, time);
 		const fake = await load();
 		await fake.fire("session_start", { type: "session_start", reason: "startup" }, createContext({ cwd: projectDir }));
 		const before = records();
 		fake.pi.events.emit("subagents:ended", ended);
 		assert.equal(records(), before + 1);
-		const { atime, mtime } = statSync(file);
+		const { mtimeMs } = statSync(file);
 		writeFileSync(file, text);
-		utimesSync(file, atime, mtime);
+		utimesSync(file, time, time);
+		assert.equal(statSync(file).mtimeMs, mtimeMs);
 		fake.pi.events.emit("subagents:ended", ended);
 		assert.equal(records(), before + 1);
 	}
 });
 
-test("/relay auto and /relay off turn the records and the footer on and off", async () => {
+test("/relay auto and /relay off turn the records and the footer on and off, and a role that was given stays for the children that have it", async () => {
 	writeConfig(agentDir, { mode: "off" });
 	const fake = await load();
-	const ctx = createContext({ cwd: projectDir });
+	const ctx = createContext({ cwd: projectDir, branch: fake.entries });
 	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
 	const seen = () => {
+		const dirs = [];
+		fake.pi.events.emit("subagents:roles", dirs);
 		fake.pi.events.emit("subagents:ended", ended);
-		return [records(), ctx.status.get("relay")];
+		return [dirs.length, records(), ctx.status.get("relay")];
 	};
-	assert.deepEqual(seen(), [0, undefined]);
+	assert.deepEqual(seen(), [0, 0, undefined]);
 	await fake.commands.get("relay").handler("auto", ctx);
-	assert.deepEqual(seen(), [1, "relay: auto → focus"]);
+	assert.deepEqual(seen(), [1, 1, "relay: auto → focus"]);
 	await fake.commands.get("relay").handler("off", ctx);
-	assert.deepEqual(seen(), [1, undefined]);
+	assert.deepEqual(seen(), [1, 1, undefined]);
+	await fake.commands.get("relay").handler("always", ctx);
+	await fake.fire("session_shutdown", { type: "session_shutdown", reason: "new" }, ctx);
+	assert.equal(ctx.status.get("relay"), undefined);
+});
+
+test("the role that another extension asks for while pi loads it goes by the user's config, and ahead of session_start it is given", async () => {
+	for (const [config, count] of [[undefined, 0], ['{"mode":"off"}', 0], ['{"mode":', 0], ['{"mode":"auto"}', 1]]) {
+		rmSync(join(agentDir, "relay.json"), { force: true });
+		if (config !== undefined) writeFileSync(join(agentDir, "relay.json"), config);
+		const fake = await load();
+		const dirs = [];
+		fake.whileLoading(() => fake.pi.events.emit("subagents:roles", dirs));
+		assert.equal(dirs.length, count, config);
+		fake.pi.events.emit("subagents:roles", dirs);
+		assert.equal(dirs.length, count + 1, config);
+	}
+});
+
+test("a pass that ends while the session moves to another branch goes by the mode of that branch", async () => {
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const at = (mode) => (ctx.sessionManager.getBranch = () => [{ type: "custom", customType: "relay-mode", data: { mode } }]);
+	at("off");
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
+	for (const [mode, count] of [["always", 1], ["off", 1], ["auto", 2]]) {
+		at(mode);
+		fake.pi.events.emit("subagents:ended", ended);
+		assert.equal(records(), count, mode);
+	}
 });
 
 test("hears of a role lookup and of ended passes ahead of session_start, and goes by the mode of the session", async () => {
@@ -196,23 +233,10 @@ test("adds no section when the Agent tool is missing", async () => {
 	assert.equal(ctx.status.get("relay"), "relay: subagents is not loaded");
 });
 
-test("declares the Agent tool while the policy is on, and takes back only what it declared", async () => {
-	for (const active of [["read", "extra"], ["read", "extra", "Agent"]]) {
-		writeConfig(agentDir, {});
-		const fake = await load({ tools: ["read", "Agent", "extra"], active });
-		const ctx = createContext({ cwd: projectDir });
-		await fake.fire("before_agent_start", startEvent(), ctx);
-		assert.deepEqual(fake.activeTools(), ["read", "extra", "Agent"]);
-		await fake.commands.get("relay").handler("off", ctx);
-		await fake.fire("before_agent_start", startEvent(), ctx);
-		assert.deepEqual(fake.activeTools(), active);
-		await fake.commands.get("relay").handler("auto", ctx);
-		await fake.fire("before_agent_start", startEvent(), ctx);
-		assert.deepEqual(fake.activeTools(), ["read", "extra", "Agent"]);
-		writeConfig(agentDir, { policyPath: "gone.md" });
-		await fake.fire("before_agent_start", startEvent(), ctx);
-		assert.deepEqual(fake.activeTools(), active);
-	}
+test("declares the Agent tool when it is registered and inactive", async () => {
+	const fake = await load({ tools: ["read", "Agent", "extra"], active: ["read", "extra"] });
+	await fake.fire("before_agent_start", startEvent(), createContext({ cwd: projectDir }));
+	assert.deepEqual(fake.activeTools(), ["read", "extra", "Agent"]);
 });
 
 test("applies the policy only to models that match the orchestrator patterns", async () => {
@@ -237,25 +261,10 @@ test("leaves a section of another extension alone while the mode is off", async 
 	assert.deepEqual(event.systemPromptOptions.sections, { relay: "of another" });
 });
 
-test("takes the Agent tool back in a resumed session too", async () => {
-	const tools = { tools: ["read", "Agent"], active: ["read"] };
-	const first = await load(tools);
-	await first.fire("before_agent_start", startEvent(), createContext({ cwd: projectDir }));
-	assert.deepEqual(first.entries, [{ type: "custom", customType: "relay-tool", data: { activated: true } }]);
-	writeConfig(agentDir, { mode: "off" });
-	for (const [branch, left] of [[first.entries, ["read"]], [[], ["read", "Agent"]]]) {
-		const resumed = await load({ tools: ["read", "Agent"], active: ["read", "Agent"] });
-		const ctx = createContext({ cwd: projectDir, branch });
-		await resumed.fire("session_start", { type: "session_start", reason: "resume" }, ctx);
-		await resumed.fire("before_agent_start", startEvent(), ctx);
-		assert.deepEqual(resumed.activeTools(), left);
-	}
-});
-
 test("/relay sets the session mode, records it, and restores it from the branch", async () => {
 	writeConfig(agentDir, { mode: "off" });
 	const fake = await load();
-	const ctx = createContext({ cwd: projectDir });
+	const ctx = createContext({ cwd: projectDir, branch: fake.entries });
 	await fake.commands.get("relay").handler("always", ctx);
 	assert.deepEqual(fake.entries, [{ type: "custom", customType: "relay-mode", data: { mode: "always" } }]);
 	const event = startEvent();
@@ -403,6 +412,7 @@ test("validateConfig names the wrong field", async () => {
 	assert.throws(() => validateConfig({ profiles: { a: { maxParallel: 1.5 } } }, "file"), /profiles\.a\.maxParallel must be a positive integer/);
 	assert.throws(() => validateConfig({ modle: "auto" }, "file"), /unknown field modle/);
 	assert.throws(() => validateConfig({ profiles: { a: { maxParalell: 2 } } }, "file"), /unknown field profiles\.a\.maxParalell/);
+	assert.throws(() => validateConfig({ profiles: { a: [] } }, "file"), /profiles\.a must be an object/);
 	assert.deepEqual(validateConfig({ mode: "always", worker: "w" }, "file"), { mode: "always", worker: "w" });
 	assert.equal(matchesModel([], "any/model"), true);
 	assert.equal(matchesModel(["a/b"], "a/b"), true);

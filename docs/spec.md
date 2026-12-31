@@ -25,13 +25,13 @@ which starts the children, enforces the model allowlist, and reports child usage
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
 | Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the config names a replacement file. |
-| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles`. Its model is set in `subagents.json` under `roles.focus`. |
-| Tool activation | When `Agent` is registered and inactive, the handler activates it. When the policy ends in that session, it takes the tool out again, also behind a reload or a resume: a `relay-tool` entry of the session says who activated it. |
+| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. A role that was once given stays for the session, so that a waiting or continued child finds it. Its model is set in `subagents.json` under `roles.focus`. |
+| Tool activation | When `Agent` is registered and inactive, the handler activates it. It stays active when the policy ends in that session. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
 | Commands | `/relay off`, `/relay auto`, `/relay always`, `/relay status`. The choice is stored in the session and restored on resume. The footer shows the mode and the worker. |
 | Dispatch log | While the mode is `auto` or `always`, each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. |
 | Activation | The section is present when the mode is `auto` or `always`, `Agent` is registered, and the session model matches `orchestrators`. In a child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
-| Off | The default. The prompt and the tools stay as they are without the extension, and the dispatch log gets no record. `/relay` answers, and so does the role `focus` by its name. The default is `off` because settings travel without `relay.json`: a copy of an agent directory, on a worker or for a job, can name this package and lack that file. |
+| Off | The default. The prompt, the tools, the roles and the footer stay as they are without the extension, and the dispatch log gets no record. `/relay` alone answers. The default is `off` because settings travel without `relay.json`: a copy of an agent directory, on a worker or for a job, can name this package and lack that file. |
 
 ### Configuration
 
@@ -39,7 +39,7 @@ which starts the children, enforces the model allowlist, and reports child usage
 trusted project. A change counts from the next run on. A file that stands there and
 does not open, parse or validate counts as `mode: "off"` until it reads,
 whatever the other file says, since it can be the one that said `off`. A warning
-in the UI names it. A mode chosen with `/relay` still holds.
+at the next prompt names it. A mode chosen with `/relay` still holds.
 
 ```json
 {
@@ -76,7 +76,7 @@ The worker model is named in `<agent dir>/subagents.json`:
 
 - `tests/relay.test.mjs`: the extension against a fake `pi`. It covers the
   section text, activation rules, tool activation, modes and their
-  persistence, config precedence, validation, reload, the template override,
+  persistence, config precedence, validation, a changed file, the template override,
   skill profiles, the dispatch log, and inertness in a child process and while
   the mode is `off`.
 - `tests/policy.test.mjs`: the packaged policy and role are the ones of

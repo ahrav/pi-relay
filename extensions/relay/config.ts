@@ -70,7 +70,7 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 				if (entry === null || typeof entry !== "object" || Array.isArray(entry)) fail(field, "an object");
 				const profiles: Record<string, SkillProfile> = {};
 				for (const [skill, profile] of Object.entries(entry as Record<string, unknown>)) {
-					if (profile === null || typeof profile !== "object") fail(`profiles.${skill}`, "an object");
+					if (profile === null || typeof profile !== "object" || Array.isArray(profile)) fail(`profiles.${skill}`, "an object");
 					const { agent, maxParallel, ...rest } = profile as Record<string, unknown>;
 					for (const field of Object.keys(rest)) throw new Error(`${source}: unknown field profiles.${skill}.${field}`);
 					if (agent !== undefined && (typeof agent !== "string" || agent === "")) fail(`profiles.${skill}.agent`, "a non-empty string");
@@ -138,7 +138,7 @@ export class ConfigLoader {
 		} catch (error) {
 			why = error instanceof Error ? error.message : String(error);
 		}
-		if (!value) this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. The mode is off until this file reads.`);
+		if (!value) this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. It counts as mode off until it reads.`);
 		this.#cache.set(path, { text, value });
 		return value;
 	}

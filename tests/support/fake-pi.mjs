@@ -7,11 +7,15 @@ export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["rea
 	const entries = [];
 	const listeners = new Map();
 	let activeTools = [...active];
+	let loading = false;
 	const pi = {
 		on: (event, handler) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
 		registerCommand: (name, options) => commands.set(name, options),
 		getAllTools: () => tools.map((name) => ({ name })),
-		getActiveTools: () => [...activeTools],
+		getActiveTools: () => {
+			if (loading) throw new Error("Extension runtime not initialized.");
+			return [...activeTools];
+		},
 		setActiveTools: (names) => {
 			activeTools = [...names];
 		},
@@ -30,6 +34,12 @@ export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["rea
 		listeners,
 		entries,
 		activeTools: () => [...activeTools],
+		/** Runs `ask` as pi runs an extension that it loads: each question about the session throws. */
+		whileLoading: (ask) => {
+			loading = true;
+			ask();
+			loading = false;
+		},
 		/** Fires an event and returns the last handler result that is not undefined. */
 		async fire(event, payload, ctx) {
 			let result;
@@ -45,19 +55,25 @@ export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["rea
 export function createContext({ cwd, model = { provider: "prov", id: "big-model" }, trusted = true, branch = [], hasUI = true } = {}) {
 	const status = new Map();
 	const notifications = [];
-	return {
+	const context = {
+		statusCalls: 0,
 		cwd,
 		hasUI,
 		model,
 		isProjectTrusted: () => trusted,
 		sessionManager: { getBranch: () => branch, getSessionId: () => "session-1" },
 		ui: {
-			setStatus: (key, text) => (text === undefined ? status.delete(key) : status.set(key, text)),
+			setStatus: (key, text) => {
+				context.statusCalls++;
+				if (text === undefined) status.delete(key);
+				else status.set(key, text);
+			},
 			notify: (message, level) => notifications.push({ message, level }),
 		},
 		status,
 		notifications,
 	};
+	return context;
 }
 
 /**
