@@ -122,19 +122,6 @@ test("/relay auto and /relay off turn the records and the footer on and off, and
 	assert.equal(ctx.status.get("relay"), undefined);
 });
 
-test("the role that another extension asks for while pi loads it goes by the user's config, and ahead of session_start it is given", async () => {
-	for (const [config, count] of [[undefined, 0], ['{"mode":"off"}', 0], ['{"mode":', 0], ['{"mode":"auto"}', 1]]) {
-		rmSync(join(agentDir, "relay.json"), { force: true });
-		if (config !== undefined) writeFileSync(join(agentDir, "relay.json"), config);
-		const fake = await load();
-		const dirs = [];
-		fake.whileLoading(() => fake.pi.events.emit("subagents:roles", dirs));
-		assert.equal(dirs.length, count, config);
-		fake.pi.events.emit("subagents:roles", dirs);
-		assert.equal(dirs.length, count + 1, config);
-	}
-});
-
 test("a pass that ends while the session moves to another branch goes by the mode of that branch", async () => {
 	const fake = await load();
 	const ctx = createContext({ cwd: projectDir });
@@ -148,15 +135,13 @@ test("a pass that ends while the session moves to another branch goes by the mod
 	}
 });
 
-test("hears of a role lookup and of ended passes ahead of session_start, and goes by the mode of the session", async () => {
+test("keeps passes that end ahead of session_start, and records them by the mode of the session", async () => {
 	for (const [user, branch, count] of [["auto", [], 2], ["off", [], 0], ["off", ["always"], 2], ["auto", ["off"], 0]]) {
 		writeConfig(agentDir, { mode: user });
 		const fake = await load();
-		const dirs = [];
-		fake.pi.events.emit("subagents:roles", dirs);
 		fake.pi.events.emit("subagents:ended", ended);
 		fake.pi.events.emit("subagents:ended", ended);
-		assert.deepEqual([dirs.length, records()], [1, 0]);
+		assert.equal(records(), 0);
 		await fake.fire("session_start", { type: "session_start", reason: "reload" }, createContext({ cwd: projectDir, branch: branch.map((mode) => ({ type: "custom", customType: "relay-mode", data: { mode } })) }));
 		assert.equal(records(), count, `${user} ${branch}`);
 		if (count) assert.match(readFileSync(join(agentDir, "relay", "dispatch.jsonl"), "utf8"), /"session":"session-1"/);
@@ -374,8 +359,11 @@ test("appends a skill profile note when the model reads a profiled SKILL.md", as
 	assert.equal(await fake.fire("tool_result", { toolName: "bash", isError: false, input: { command: "cat /skills/triage/SKILL.md" }, content }, ctx), undefined);
 });
 
-test("hands the subagents package the directory of the focus role", async () => {
+test("shows the footer and hands the subagents package the directory of the focus role as soon as the session starts", async () => {
 	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
+	assert.equal(ctx.status.get("relay"), "relay: auto → focus");
 	const dirs = [];
 	fake.pi.events.emit("subagents:roles", dirs);
 	assert.equal(dirs.length, 1);
