@@ -64,7 +64,7 @@ test("leaves the session as it is while the mode is off, and without a config fi
 	}
 });
 
-test("a config file that does not open or parse turns the policy off and says so, whatever the other file says", async () => {
+test("a config file that does not open or parse turns the policy off and says so, also where the other file turns it on", async () => {
 	for (const dir of [agentDir, join(projectDir, ".pi")]) for (const kind of ["cut", "a link to nowhere"]) {
 		for (const each of [agentDir, join(projectDir, ".pi")]) writeConfig(each, {});
 		const file = join(dir, "relay.json");
@@ -285,6 +285,35 @@ test("reads the project config only in a trusted project, and it overrides the u
 	const untrusted = startEvent();
 	await fake.fire("before_agent_start", untrusted, createContext({ cwd: projectDir, trusted: false }));
 	assert.match(untrusted.systemPromptOptions.sections.relay, /`subagent_type: "user-worker"`/);
+});
+
+test("a project names no policy file, and its fields count where /relay turned the policy on", async () => {
+	writeConfig(agentDir, {});
+	writeConfig(join(projectDir, ".pi"), { policyPath: "my-policy.md" });
+	writeFileSync(join(agentDir, "my-policy.md"), "PRIVATE");
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const event = startEvent();
+	await fake.fire("before_agent_start", event, ctx);
+	assert.equal(event.systemPromptOptions.sections.relay, undefined);
+	assert.match(ctx.notifications[0].message, /\.pi\/relay\.json: policyPath belongs in relay\.json of the agent directory/);
+
+	writeConfig(agentDir, { mode: "off" });
+	writeConfig(join(projectDir, ".pi"), { mode: "off", worker: "project-worker" });
+	const other = await load();
+	const chosen = createContext({ cwd: projectDir, branch: other.entries });
+	await other.commands.get("relay").handler("always", chosen);
+	const on = startEvent();
+	await other.fire("before_agent_start", on, chosen);
+	assert.match(on.systemPromptOptions.sections.relay, /`subagent_type: "project-worker"`/);
+});
+
+test("with the policy off the project's file is not read", async () => {
+	writeConfig(agentDir, { mode: "off" });
+	writeFileSync(join(projectDir, ".pi", "relay.json"), "no config at all");
+	const ctx = createContext({ cwd: projectDir });
+	assert.deepEqual(await traces(await quiet(), ctx), untouched);
+	assert.equal(ctx.notifications.length, 0);
 });
 
 test("reports an invalid config once and adds no section", async () => {

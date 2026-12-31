@@ -49,9 +49,9 @@ policy activated it, and the role `focus`.
 
 ## Configure
 
-`~/.pi/agent/relay.json`, and `.pi/relay.json` in a trusted project. A project can
-turn the policy off and set the other fields for its sessions. It turns the policy
-on nowhere: you do, in your own file or with `/relay`.
+`~/.pi/agent/relay.json` turns the policy on, or `/relay` does in one session. Where
+it is on, `.pi/relay.json` of a trusted project can turn it off for its sessions and
+set each field but `policyPath`.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -64,12 +64,11 @@ on nowhere: you do, in your own file or with `/relay`.
 | `profiles` | `{}` | Skill name to `{ "agent", "maxParallel" }`: the agent and limit for that skill's lanes |
 
 The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
-edit it, and point `policyPath` at the copy.
+edit it, and point `policyPath` in your own `relay.json` at the copy.
 
 A file that does not open or parse, or that holds an unknown field or a wrong
-value, counts as `mode: "off"` until it is mended, whatever the other file says. In
-a session with a UI, a warning at the next prompt names it. A mode chosen with
-`/relay` still holds.
+value, counts as `mode: "off"` until it is mended. In a session with a UI, a warning
+at the next prompt names it. A mode chosen with `/relay` still holds.
 
 A program that starts sessions by pi's SDK for more than one agent directory gives
 each a process of its own with `PI_CODING_AGENT_DIR` set, since the extension reads

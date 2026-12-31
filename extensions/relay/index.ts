@@ -76,10 +76,7 @@ export default function relay(pi: ExtensionAPI) {
 	let shown = false;
 
 	/** The config files, with the mode that `/relay` chose in the session ahead of theirs. */
-	function readConfig(from: Session): RelayConfig {
-		const config = configs.load(agentDir, from.cwd, from.isProjectTrusted());
-		return { ...config, mode: chosenMode(from) ?? config.mode };
-	}
+	const readConfig = (from: Session): RelayConfig => configs.load(agentDir, from.cwd, from.isProjectTrusted(), chosenMode(from));
 	const loadConfig = (ctx: ExtensionContext): RelayConfig => readConfig((session = ctx));
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
 	const hasAgentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === TOOL);
