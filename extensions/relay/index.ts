@@ -80,6 +80,8 @@ export default function relay(pi: ExtensionAPI) {
 	let session: Session | undefined;
 	/** Whether the footer holds a line of this extension. */
 	let shown = false;
+	/** Whether the session of this copy ends. A later handler of that event can still choose a model. */
+	let closed = false;
 
 	/** The config files, with the mode that `/relay` chose in the session ahead of theirs. */
 	const readConfig = (from: Session): RelayConfig => configs.load(agentDir, from.cwd, from.isProjectTrusted(), chosenMode(from));
@@ -105,7 +107,7 @@ export default function relay(pi: ExtensionAPI) {
 	}
 
 	function showStatus(ctx: ExtensionContext, config: RelayConfig) {
-		if (!ctx.hasUI) return;
+		if (!ctx.hasUI || closed) return;
 		const reason = inactiveReason(ctx, config);
 		if (reason === "off" && !shown) return;
 		shown = reason !== "off";
@@ -153,8 +155,10 @@ export default function relay(pi: ExtensionAPI) {
 	pi.on("session_start", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("model_select", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
-	// A client can keep the footer of a session for the next one.
+	// A reload can come ahead of `session_start`, so this can be the first handler too. A client can keep the footer of a session for the next one.
 	pi.on("session_shutdown", async (_event, ctx) => {
+		loadConfig(ctx);
+		closed = true;
 		if (shown) ctx.ui.setStatus(SECTION, undefined);
 		shown = false;
 	});

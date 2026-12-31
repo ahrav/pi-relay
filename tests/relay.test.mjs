@@ -60,9 +60,11 @@ test("leaves the session as it is while the mode is off, and without a config fi
 		if (config) writeConfig(agentDir, config);
 		else rmSync(join(agentDir, "relay.json"));
 		const ctx = createContext({ cwd: projectDir });
+		const file = () => (existsSync(join(agentDir, "relay.json")) ? readFileSync(join(agentDir, "relay.json"), "utf8") : undefined);
+		const before = file();
 		assert.deepEqual(await traces(await quiet(), ctx), untouched);
 		assert.equal(ctx.notifications.length, 0);
-		assert.equal(existsSync(join(agentDir, "relay.json")), config !== undefined, "no file comes");
+		assert.equal(file(), before, "the config file is as it was");
 	}
 });
 
@@ -122,6 +124,8 @@ test("/relay auto and /relay off turn the records and the footer on and off, and
 	await fake.commands.get("relay").handler("always", ctx);
 	await fake.fire("session_shutdown", { type: "session_shutdown", reason: "new" }, ctx);
 	assert.equal(ctx.status.get("relay"), undefined);
+	await fake.fire("model_select", { type: "model_select" }, ctx);
+	assert.equal(ctx.status.get("relay"), undefined, "a model that a later handler of the end chooses");
 });
 
 test("a pass that ends while the session moves to another branch goes by the mode of that branch", async () => {
