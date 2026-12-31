@@ -1,5 +1,5 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join, sep } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
 
@@ -141,8 +141,10 @@ export class ConfigLoader {
 		let why = "";
 		try {
 			// A repository can hold a link to any file of the user.
-			if (project !== undefined && !realpathSync(path).startsWith(realpathSync(project) + sep)) throw new Error("it leads out of the project");
-			text = readFileSync(path, "utf8");
+			const file = project === undefined ? path : realpathSync(path);
+			const below = project === undefined ? "" : relative(realpathSync(project), file);
+			if (below.split(sep)[0] === ".." || isAbsolute(below)) throw new Error("it leads out of the project");
+			text = readFileSync(file, "utf8");
 		} catch (error) {
 			if (isAbsent(path)) {
 				this.#cache.delete(path);
