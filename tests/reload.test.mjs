@@ -10,7 +10,7 @@ const agentDir = join(root, "agent");
 mkdirSync(agentDir);
 process.env.PI_CODING_AGENT_DIR = agentDir;
 delete process.env.PI_SUBAGENT_CHILD;
-const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager } = await import("@earendil-works/pi-coding-agent");
+const { createAgentSession, createEventBus, DefaultResourceLoader, SessionManager, SettingsManager } = await import("@earendil-works/pi-coding-agent");
 after(() => rmSync(root, { recursive: true, force: true }));
 
 const RELAY = fileURLToPath(new URL("../extensions/relay/index.ts", import.meta.url));
@@ -31,7 +31,7 @@ const records = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split(
  * `lookups` has the number of role directories of each lookup. With `names` false the stand-in is a version that names no session. `list` takes pi-relay
  * into the list of extensions or out of it, from the next reload on.
  */
-async function start({ names = true, relay = true, trusted = false } = {}) {
+async function start({ names = true, relay = true, trusted = false, eventBus } = {}) {
 	const lookups = [];
 	const errors = [];
 	const paths = relay ? [RELAY] : [];
@@ -44,7 +44,7 @@ async function start({ names = true, relay = true, trusted = false } = {}) {
 	};
 	const settingsManager = SettingsManager.inMemory({}, { projectTrusted: trusted });
 	const resourceLoader = new DefaultResourceLoader({
-		cwd: project, agentDir, settingsManager, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
+		cwd: project, agentDir, settingsManager, eventBus, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
 		additionalExtensionPaths: paths,
 		extensionFactories: [(pi) => {
 			bus = pi.events;
@@ -77,7 +77,10 @@ test("a session in which nothing turned the policy on gets no role, also over a 
 	s.look();
 	await s.session.reload();
 	s.look();
-	assert.deepEqual(s.took(), [0, 0, 0, 0]);
+	await s.session.prompt("/relay off");
+	s.look();
+	await s.session.reload();
+	assert.deepEqual(s.took(), [0, 0, 0, 0, 0, 0]);
 });
 
 test("a role that a session was given stays with it when the policy goes off, and over each reload", async () => {
@@ -134,7 +137,21 @@ test("no other session gets the role that one was given", async () => {
 	assert.deepEqual(first.took(), [0], "another session in the same manager");
 });
 
-test("a session in which /relay was used keeps the role, whatever version of pi-relay it ran with", async () => {
+test("sessions that share an event bus each get their own answer", async () => {
+	const eventBus = createEventBus();
+	const on = await start({ eventBus });
+	const off = await start({ eventBus });
+	await on.session.prompt("/relay auto");
+	on.look();
+	off.look();
+	assert.deepEqual([on.took(), off.took()], [[0, 1], [0, 0]]);
+	off.list(false);
+	await off.session.prompt("/relay always");
+	await off.session.reload();
+	assert.deepEqual(off.took(), [0], "pi-relay is out of its list");
+});
+
+test("a session in which an older version of pi-relay left a choice keeps the role", async () => {
 	const s = await start({ relay: false });
 	s.session.sessionManager.appendCustomEntry("relay-mode", { mode: "off" });
 	s.list(true);

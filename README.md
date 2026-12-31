@@ -16,6 +16,16 @@ pi install git:github.com/ahrav/subagents
 pi install git:github.com/ahrav/pi-relay
 ```
 
+It needs [subagents](https://github.com/ahrav/subagents) with its pull request 25,
+which names the session that looks a role up. With an older one `~/.pi/agent/relay.json`
+alone counts for a pass that starts while pi reloads, and sessions that share one
+event bus share the role.
+
+**The first reload that brings this version in place of one from ahead of 31 December
+2026:** leave the mode as it is until pi has reloaded. The older version leaves no word
+of the role that it gave or of the line in the footer, so a waiting pass of `focus`
+finds no role, and a client can keep that line, where the file says `off` by then.
+
 Name the worker model in `~/.pi/agent/subagents.json`:
 
 ```json
@@ -49,9 +59,9 @@ policy activated it, and the role `focus`.
 
 ## Configure
 
-`~/.pi/agent/relay.json`, and `.pi/relay.json` in a trusted project. A project can
-turn the policy off and set the other fields for its sessions. It turns the policy
-on nowhere: you do, in your own file or with `/relay`.
+`~/.pi/agent/relay.json` turns the policy on, or `/relay` does in one session. Where
+it is on, `.pi/relay.json` of a trusted project can turn it off for its sessions and
+set each field but `policyPath`.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -64,12 +74,11 @@ on nowhere: you do, in your own file or with `/relay`.
 | `profiles` | `{}` | Skill name to `{ "agent", "maxParallel" }`: the agent and limit for that skill's lanes |
 
 The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
-edit it, and point `policyPath` at the copy.
+edit it, and point `policyPath` in your own `relay.json` at the copy.
 
 A file that does not open or parse, or that holds an unknown field or a wrong
-value, counts as `mode: "off"` until it is mended, whatever the other file says. In
-a session with a UI, a warning at the next prompt names it. A mode chosen with
-`/relay` still holds.
+value, counts as `mode: "off"` until it is mended. In a session with a UI, a warning
+at the next prompt names it. A mode chosen with `/relay` still holds.
 
 A program that starts sessions by pi's SDK for more than one agent directory gives
 each a process of its own with `PI_CODING_AGENT_DIR` set, since the extension reads

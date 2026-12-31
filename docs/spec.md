@@ -24,8 +24,8 @@ which starts the children, enforces the model allowlist, and reports child usage
 | Part | Behavior |
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
-| Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the config names a replacement file. |
-| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. A session that was given the role keeps it while pi has it open, also over a reload, and one in which `/relay` was used keeps it for good, so that a waiting or continued child finds it. Its model is set in `subagents.json` under `roles.focus`. |
+| Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the user's config names a replacement file. |
+| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. A session that was given the role keeps it while pi has it open, also over a reload, and one whose `/relay` entries say that the policy was on keeps it for good, so that a waiting or continued child finds it. Its model is set in `subagents.json` under `roles.focus`. |
 | Tool activation | When `Agent` is registered and inactive, the handler activates it. It stays active when the policy ends in that session. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
 | Commands | `/relay off`, `/relay auto`, `/relay always`, `/relay status`. The choice is stored in the session and restored on resume. The footer shows the mode and the worker. |
@@ -35,13 +35,14 @@ which starts the children, enforces the model allowlist, and reports child usage
 
 ### Configuration
 
-`<agent dir>/relay.json`, overridden field by field by `.pi/relay.json` in a
-trusted project. The project's `mode` counts only where the user's file turns the
-policy on: pi asks nobody for trust where `.pi/relay.json` is all that a repository
-brings, so a clone could turn the policy on otherwise. A change counts at the next
-prompt, and at once for the role and the dispatch log. A file that stands there and does not open, parse or
-validate counts as `mode: "off"` until it reads, whatever the other file says,
-since it can be the one that said `off`. In a session with a UI, a warning at the
+`<agent dir>/relay.json`. Where the user turned the policy on, by that file or by
+`/relay`, `.pi/relay.json` of a trusted project overrides it field by field. pi asks
+nobody for trust where that file is all that a repository brings. So the user alone
+turns the policy on, and `policyPath` in a project's file is refused: a clone could
+name any file of the user and put its text into the prompt. A change counts at the
+next prompt, and at once for the role and the dispatch log. A file that stands there and does not open, parse or
+validate counts as `mode: "off"` until it reads, since it can be the one that said
+`off`. In a session with a UI, a warning at the
 next prompt names it. A mode chosen with `/relay` still holds.
 
 ```json

@@ -104,9 +104,11 @@ function isAbsent(path: string): boolean {
 }
 
 /**
- * Loads `relay.json` from the agent directory and, in a trusted project, from
- * `.pi/relay.json`. The project file overrides the user file field by field, and
- * its mode counts only where the user file turns the policy on.
+ * Loads `relay.json` from the agent directory. Where the user turned the policy
+ * on, by that file or by `/relay`, `.pi/relay.json` of a trusted project overrides
+ * it field by field. pi asks nobody for trust where that file is all that a
+ * repository brings, so the user alone turns the policy on and names the file
+ * whose text goes into the prompt.
  * Each load reads the files and parses one only when its text changed. One that
  * stands there and fails to open, parse or validate is reported once per change,
  * and the mode is `off` until it reads, since it can be the one that said so.
@@ -119,7 +121,7 @@ export class ConfigLoader {
 		this.#report = report;
 	}
 
-	#read(path: string): Partial<RelayConfig> | undefined {
+	#read(path: string, ofProject: boolean): Partial<RelayConfig> | undefined {
 		let text: string | undefined;
 		let value: Partial<RelayConfig> | undefined;
 		let why = "";
@@ -136,7 +138,9 @@ export class ConfigLoader {
 		if (cached && cached.text === text) return cached.value;
 		try {
 			if (text !== undefined) value = validateConfig(JSON.parse(text), path);
+			if (ofProject && value?.policyPath !== undefined) throw new Error("policyPath belongs in relay.json of the agent directory");
 		} catch (error) {
+			value = undefined;
 			why = error instanceof Error ? error.message : String(error);
 		}
 		if (!value) this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. It counts as mode off until it reads.`);
@@ -144,14 +148,13 @@ export class ConfigLoader {
 		return value;
 	}
 
-	load(agentDir: string, cwd: string, projectTrusted: boolean): RelayConfig {
-		const user = this.#read(join(agentDir, "relay.json"));
-		const project = projectTrusted ? this.#read(join(cwd, ".pi", "relay.json")) : {};
-		const config = { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles } };
-		// A project can turn the policy off and shape it, and the user alone turns it on. pi asks nobody for trust where `.pi/relay.json` is all that a
-		// repository brings, so a clone could turn it on otherwise.
-		const on = user && project && { ...DEFAULT_CONFIG, ...user }.mode !== "off";
-		return on ? config : { ...config, mode: "off" };
+	/** `chosen` is the mode that `/relay` set in the session, ahead of the files. */
+	load(agentDir: string, cwd: string, projectTrusted: boolean, chosen?: RelayMode): RelayConfig {
+		const user = this.#read(join(agentDir, "relay.json"), false);
+		const usersMode = chosen ?? (user ? (user.mode ?? DEFAULT_CONFIG.mode) : "off");
+		const project = projectTrusted && usersMode !== "off" ? this.#read(join(cwd, ".pi", "relay.json"), true) : {};
+		const mode = chosen ?? (project ? (project.mode ?? usersMode) : "off");
+		return { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles }, mode };
 	}
 }
 
