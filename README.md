@@ -23,9 +23,11 @@ alone counts for the first lookup of a session, at its start and at a reload.
 **The first reload that brings this version in place of one from ahead of 31 December
 2026:** the older version gave the role `focus` in each mode and leaves no word of it. So
 ahead of that reload, run `/relay off` in each session where a pass of `focus` waits or a
-child of it is to go on later, also where the mode is `off` already. Run `/relay auto`
-there where the policy is to stay on. The session keeps the role by that entry, also when
-it is closed and opened again.
+child of it is to go on later, also where the mode is `off` already. Where the policy is
+to stay on there, run `/relay` with its mode, `auto` or `always`. The session keeps the
+role by that entry, also when it is closed and opened again. A client that keeps the
+footer over `/new` can show the older version's line until it starts anew, where the mode
+goes to `off` with that reload and no `/relay off` came ahead of it.
 
 Where a child finds `No role is called "focus"`, `/relay auto` gives its session the role,
 and the role stays behind `/relay off`.
@@ -59,7 +61,9 @@ Where nothing turned the policy on in a session, pi-relay changes nothing there:
 the system prompt, the tools, the roles and the footer stay as they are, and the
 dispatch log gets no record. When the policy is turned off again in a session, two
 things stay with it, so that its children can go on: the `Agent` tool where the
-policy activated it, and the role `focus`.
+policy activated it, and the role `focus`. The role stays while pi has the session
+open. In a session that is opened again it stays where `/relay` turned the policy on or
+off there, and otherwise it goes by the mode of that moment.
 
 ## Configure
 

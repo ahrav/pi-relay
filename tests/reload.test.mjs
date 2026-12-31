@@ -51,7 +51,7 @@ async function start({ names = true, relay = true, trusted = false, eventBus, on
 			pi.on("session_start", async (_event, ctx) => {
 				context = ctx;
 				look();
-				await onStart({ look, end: (name) => bus.emit("subagents:ended", { ...ended, name }), select: () => session.extensionRunner.emit({ type: "model_select", source: "set" }) });
+				await onStart({ look, end: (name) => bus.emit("subagents:ended", { ...ended, name }), select: () => session.extensionRunner.emit({ type: "model_select", source: "set" }), reload: () => session.reload() });
 			});
 		}],
 		// The packages of a host load in the order of their rows, with the one of the subagents ahead.
@@ -129,6 +129,25 @@ test("passes that end ahead of session_start are recorded in their order, also w
 		},
 	});
 	assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line).children[0].name), ["first", "second"]);
+});
+
+test("a reload that comes ahead of session_start loses neither the role nor a record", async () => {
+	for (const mode of ["auto", "off"]) {
+		rmSync(log, { force: true });
+		writeFileSync(userFile, '{"mode":"auto"}');
+		let first = true;
+		const s = await start({
+			onStart: async ({ end, reload }) => {
+				if (!first) return;
+				first = false;
+				end("first");
+				writeFileSync(userFile, JSON.stringify({ mode }));
+				await reload();
+			},
+		});
+		s.look();
+		assert.deepEqual([s.took(), records()], [[1, 1, 1], mode === "auto" ? 1 : 0], `${mode} in the file at the reload`);
+	}
 });
 
 test("the first lookup behind a reload goes by the file and the choice of that moment, with no lookup ahead of it", async () => {
