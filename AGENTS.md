@@ -9,13 +9,13 @@ of sessions on an orchestrator model. `docs/spec.md` is the design.
 | `extensions/relay/config.ts` | `relay.json` loading, validation, model patterns |
 | `extensions/relay/policy.ts`, `policy.md` | Policy template and rendering |
 | `agents/focus.md` | The role the subagents package runs for one piece |
-| `tests/` | Extension tests with a fake `pi` |
+| `tests/` | Extension tests with a fake `pi`, and those of a reload in a session of real pi |
 | `scripts/bench.mjs` | Load time, handler time, policy size |
 | `evals/policy/v2/` | The policy variant that is packaged, at the path that hosts name in `policyPath` |
 
-The evals lie on the branch `evals`, with rules of their own in its AGENTS.md:
-`git worktree add ../pi-relay-evals origin/evals`. Merge `main` into it to
-measure a change.
+The evals lie on the branch `evals`, with rules of their own at the end of its
+AGENTS.md: `git worktree add ../pi-relay-evals origin/evals`. Merge `main` into
+it to measure a change.
 
 - Node runs the TypeScript sources with type stripping. Use only erasable
   syntax: no parameter properties, enums, or namespaces.

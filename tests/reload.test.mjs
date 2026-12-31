@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, test } from "node:test";
+import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = mkdtempSync(join(tmpdir(), "relay-reload-"));
@@ -13,52 +13,147 @@ delete process.env.PI_SUBAGENT_CHILD;
 const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager } = await import("@earendil-works/pi-coding-agent");
 after(() => rmSync(root, { recursive: true, force: true }));
 
-/** A session of real pi. `lookups` has the number of role directories for each lookup of a stand-in that loads ahead of pi-relay. */
-async function start() {
+const RELAY = fileURLToPath(new URL("../extensions/relay/index.ts", import.meta.url));
+const project = join(root, "project");
+const userFile = join(agentDir, "relay.json");
+const projectFile = join(project, ".pi", "relay.json");
+const log = join(agentDir, "relay", "dispatch.jsonl");
+beforeEach(() => {
+	for (const path of [userFile, project, join(agentDir, "relay")]) rmSync(path, { recursive: true, force: true });
+	mkdirSync(join(project, ".pi"), { recursive: true });
+});
+
+const ended = { name: "parser", role: "focus", state: "done", model: "prov/worker", effort: "high", cwd: project, durationMs: 1, turns: 1, cost: 0 };
+const records = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").length : 0);
+
+/**
+ * A session of real pi with a stand-in for the subagents package, which loads ahead of pi-relay and looks the role up in its own `session_start`.
+ * `lookups` has the number of role directories of each lookup. With `names` false the stand-in is a version that names no session. `list` takes pi-relay
+ * into the list of extensions or out of it, from the next reload on.
+ */
+async function start({ names = true, relay = true, trusted = false } = {}) {
 	const lookups = [];
-	let look;
-	const settingsManager = SettingsManager.inMemory();
+	const errors = [];
+	const paths = relay ? [RELAY] : [];
+	let bus;
+	let context;
+	const look = () => {
+		const dirs = names ? Object.assign([], { ctx: context }) : [];
+		bus.emit("subagents:roles", dirs);
+		lookups.push(dirs.length);
+	};
+	const settingsManager = SettingsManager.inMemory({}, { projectTrusted: trusted });
 	const resourceLoader = new DefaultResourceLoader({
-		cwd: root, agentDir, settingsManager, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
-		additionalExtensionPaths: [fileURLToPath(new URL("../extensions/relay/index.ts", import.meta.url))],
+		cwd: project, agentDir, settingsManager, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
+		additionalExtensionPaths: paths,
 		extensionFactories: [(pi) => {
-			look = () => {
-				const dirs = [];
-				pi.events.emit("subagents:roles", dirs);
-				lookups.push(dirs.length);
-			};
-			pi.on("session_start", () => look());
+			bus = pi.events;
+			pi.on("session_start", (_event, ctx) => {
+				context = ctx;
+				look();
+			});
 		}],
 		// The packages of a host load in the order of their rows, with the one of the subagents ahead.
-		extensionsOverride: (base) => ({ ...base, extensions: [...base.extensions].sort((a, b) => Number(a.path.includes("relay/index")) - Number(b.path.includes("relay/index"))) }),
+		extensionsOverride: (base) => ({ ...base, extensions: [...base.extensions].sort((a, b) => Number(a.path === RELAY) - Number(b.path === RELAY)) }),
 	});
 	await resourceLoader.reload();
-	const { session } = await createAgentSession({ cwd: root, agentDir, settingsManager, resourceLoader, sessionManager: SessionManager.inMemory(root) });
-	const errors = [];
+	const { session } = await createAgentSession({ cwd: project, agentDir, settingsManager, resourceLoader, sessionManager: SessionManager.inMemory(project) });
 	await session.bindExtensions({ onError: (error) => errors.push(error) });
-	assert.ok(resourceLoader.getExtensions().extensions.at(-1).path.includes("relay/index"));
-	return { session, lookups, errors, look: () => look() };
+	assert.equal(resourceLoader.getExtensions().extensions.at(-1).path === RELAY, relay);
+	return {
+		session, look,
+		list: (relay) => paths.splice(0, 1, ...(relay ? [RELAY] : [])),
+		end: () => bus.emit("subagents:ended", ended),
+		trust: (value) => settingsManager.setProjectTrusted(value),
+		took: () => {
+			assert.deepEqual(errors, []);
+			return lookups.splice(0);
+		},
+	};
 }
 
-test("a lookup gets the role where the policy was on in the session, and over a reload", async () => {
-	const { session, lookups, errors, look } = await start();
-	look();
-	await session.reload();
-	look();
-	assert.deepEqual(lookups.splice(0), [0, 0, 0, 0], "a session in which nothing turned the policy on");
-	await session.prompt("/relay auto");
-	look();
-	await session.prompt("/relay off");
-	look();
-	await session.reload();
-	look();
-	await session.reload();
-	assert.deepEqual(lookups.splice(0), [1, 1, 1, 1, 1], "a session that had the role, behind /relay off");
-	await session.extensionRunner.emit({ type: "session_shutdown", reason: "new" });
-	session.dispose();
-	const next = await start();
+test("a session in which nothing turned the policy on gets no role, also over a reload", async () => {
+	const s = await start();
+	s.look();
+	await s.session.reload();
+	s.look();
+	assert.deepEqual(s.took(), [0, 0, 0, 0]);
+});
+
+test("a role that a session was given stays with it behind /relay off, and over each reload", async () => {
+	const s = await start();
+	await s.session.prompt("/relay auto");
+	s.look();
+	await s.session.prompt("/relay off");
+	s.look();
+	await s.session.reload();
+	s.look();
+	await s.session.reload();
+	assert.deepEqual(s.took(), [0, 1, 1, 1, 1, 1]);
+});
+
+test("the first lookup behind a reload goes by the file and the choice of that moment, with no lookup ahead of it", async () => {
+	const s = await start();
+	await s.session.prompt("/relay auto");
+	await s.session.reload();
+	assert.deepEqual(s.took(), [0, 1], "/relay auto");
+
+	// A version that leaves no word for the next one, as the releases ahead of this one: pi-relay comes in by the reload.
+	writeFileSync(userFile, '{"mode":"auto"}');
+	const next = await start({ relay: false });
+	next.list(true);
+	await next.session.reload();
+	assert.deepEqual(next.took(), [0, 1], "the user's file");
+});
+
+test("no other session gets the role that one was given", async () => {
+	const first = await start();
+	await first.session.prompt("/relay auto");
+	first.look();
+	await first.session.prompt("/relay off");
+	first.list(false);
+	await first.session.reload();
+	assert.deepEqual(first.took(), [0, 1, 0], "pi-relay is out of the list");
+
+	const second = await start({ relay: false });
+	second.list(true);
+	await second.session.reload();
+	second.look();
+	assert.deepEqual(second.took(), [0, 0, 0], "another session, whose reload brings pi-relay back");
+
+	first.session.sessionManager.newSession();
+	first.list(true);
+	await first.session.reload();
+	assert.deepEqual(first.took(), [0], "another session in the same manager");
+});
+
+test("the trust of a project counts from the moment in which it changes", async () => {
+	writeFileSync(projectFile, '{"mode":"auto"}');
+	const s = await start();
+	s.look();
+	s.end();
+	assert.deepEqual([s.took(), records()], [[0, 0], 0], "not trusted");
+	s.trust(true);
+	s.look();
+	s.end();
+	assert.deepEqual([s.took(), records()], [[1], 1], "trusted");
+
+	rmSync(projectFile);
+	const next = await start({ trusted: true });
+	next.trust(false);
+	writeFileSync(projectFile, '{"mode":"auto"}');
 	next.look();
-	assert.deepEqual(next.lookups, [0, 0], "the next session of the same process");
-	assert.deepEqual([...errors, ...next.errors], []);
-	next.session.dispose();
+	next.end();
+	assert.deepEqual([next.took(), records()], [[0, 0], 1], "the trust is taken back");
+});
+
+test("a version of the subagents package that names no session leaves the user's file as the word for the first lookup", async () => {
+	for (const [text, count] of [[undefined, 0], ['{"mode":"off"}', 0], ['{"mode":', 0], ['{"mode":"auto"}', 1]]) {
+		rmSync(userFile, { force: true });
+		if (text !== undefined) writeFileSync(userFile, text);
+		const s = await start({ names: false });
+		s.look();
+		await s.session.reload();
+		assert.deepEqual(s.took(), [count, count, count], text);
+	}
 });

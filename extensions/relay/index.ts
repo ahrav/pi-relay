@@ -24,21 +24,21 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGED_TEMPLATE = join(HERE, "policy.md");
 const AGENTS_DIR = join(HERE, "..", "..", "agents");
 
-/** Where the copy of this extension that a reload ends leaves a word for the next one. */
-const GIVEN = Symbol.for("pi-relay.given");
-const slots = globalThis as { [GIVEN]?: string };
+/** A session, as a context shows it. Each read of a context answers for that moment, so the trust of the project and the branch are read when they count. */
+type Session = Pick<ExtensionContext, "cwd" | "isProjectTrusted" | "sessionManager">;
 
-/** What the config of a session depends on. The events of the subagents package carry no context, so the last one is kept. */
-interface Place {
-	cwd: string;
-	trusted: boolean;
-	sessions: ExtensionContext["sessionManager"];
-}
+/** What the event `subagents:roles` carries: the directories with role files, and the session that asks for a role. */
+type RoleDirs = string[] & { readonly ctx?: Session };
+
+/** The id of each session that was given the role, by its manager. It lies outside this file's copy, since a reload brings a new copy to the same session. */
+const GIVEN = Symbol.for("pi-relay.given");
+const slots = globalThis as { [GIVEN]?: WeakMap<Session["sessionManager"], string> };
+const given = (slots[GIVEN] ??= new WeakMap());
 
 /** The mode that `/relay` chose last on the current branch of the session. */
-function chosenMode(sessions: Place["sessions"]): RelayMode | undefined {
+function chosenMode({ sessionManager }: Session): RelayMode | undefined {
 	let chosen: RelayMode | undefined;
-	for (const entry of sessions.getBranch()) {
+	for (const entry of sessionManager.getBranch()) {
 		if (entry.type !== "custom" || entry.customType !== MODE_ENTRY) continue;
 		const mode = (entry.data as { mode?: RelayMode } | undefined)?.mode;
 		if (mode && MODES.includes(mode)) chosen = mode;
@@ -70,16 +70,17 @@ export default function relay(pi: ExtensionAPI) {
 	/** Skill named by a `/skill:<name>` prompt, applied to the run that prompt starts. */
 	let pendingSkill: string | undefined;
 
-	let place: Place | undefined;
+	/** The session of this copy, for the events of the subagents package that name none. */
+	let session: Session | undefined;
 	/** Whether the footer holds a line of this extension. */
 	let shown = false;
 
 	/** The config files, with the mode that `/relay` chose in the session ahead of theirs. */
-	function readConfig({ cwd, trusted, sessions }: Place): RelayConfig {
-		const config = configs.load(agentDir, cwd, trusted);
-		return { ...config, mode: chosenMode(sessions) ?? config.mode };
+	function readConfig(from: Session): RelayConfig {
+		const config = configs.load(agentDir, from.cwd, from.isProjectTrusted());
+		return { ...config, mode: chosenMode(from) ?? config.mode };
 	}
-	const loadConfig = (ctx: ExtensionContext): RelayConfig => readConfig((place = { cwd: ctx.cwd, trusted: ctx.isProjectTrusted(), sessions: ctx.sessionManager }));
+	const loadConfig = (ctx: ExtensionContext): RelayConfig => readConfig((session = ctx));
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
 	const hasAgentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === TOOL);
 
@@ -100,16 +101,16 @@ export default function relay(pi: ExtensionAPI) {
 	}
 
 	/**
-	 * The session in which the policy was on when a lookup asked for the role. The subagents package looks a role up again when a pass that waited starts
-	 * and when a child goes on, so the role stays while pi has that session open. A reload hands the word on, since the waiting passes outlive it too, and
-	 * that package can start them in its own `session_start`, ahead of the one below.
+	 * The subagents package looks a role up when a pass is asked for, and again when a pass that waited starts and when a child goes on. So a role that a
+	 * session was given stays with it. The first lookups come in that package's own `session_start`, where a pass that waited over a reload can start, ahead
+	 * of the one below. A version of that package that names no session leaves the user's own file as the only word at that moment.
 	 */
-	let given = slots[GIVEN];
-	delete slots[GIVEN];
-	pi.events.on("subagents:roles", (dirs) => {
-		const id = place?.sessions.getSessionId();
-		if (place && readConfig(place).mode !== "off") given = id;
-		if (given !== undefined && (id === undefined || id === given)) (dirs as string[]).push(AGENTS_DIR);
+	pi.events.on("subagents:roles", (data) => {
+		const dirs = data as RoleDirs;
+		const asking = dirs.ctx ?? session;
+		const on = (asking ? readConfig(asking) : configs.load(agentDir, process.cwd(), false)).mode !== "off";
+		if (asking && on) given.set(asking.sessionManager, asking.sessionManager.getSessionId());
+		if (on || (asking && given.get(asking.sessionManager) === asking.sessionManager.getSessionId())) dirs.push(AGENTS_DIR);
 	});
 
 	/** Passes that ended ahead of `session_start`: the subagents package tells of them in its own handler of that event. */
@@ -121,8 +122,7 @@ export default function relay(pi: ExtensionAPI) {
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("model_select", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	// A client can keep the footer of a session for the next one.
-	pi.on("session_shutdown", async (event, ctx) => {
-		if (event.reason === "reload" && given !== undefined) slots[GIVEN] = given;
+	pi.on("session_shutdown", async (_event, ctx) => {
 		if (shown) ctx.ui.setStatus(SECTION, undefined);
 		shown = false;
 	});
@@ -176,13 +176,13 @@ export default function relay(pi: ExtensionAPI) {
 
 	/** While the policy is on, each finished pass of a child appends one record to the dispatch log. */
 	function record(ended: Ended) {
-		if (!place) {
+		if (!session) {
 			early.push(ended);
 			return;
 		}
-		if (readConfig(place).mode === "off") return;
+		if (readConfig(session).mode === "off") return;
 		const child = { name: ended.name, agent: ended.role, model: `${ended.model}:${ended.effort}`, exitCode: ended.state === "done" ? 0 : 1, turns: ended.turns, cost: ended.cost };
-		const line = { time: new Date().toISOString(), session: place.sessions.getSessionId(), cwd: ended.cwd, durationMs: ended.durationMs, failed: ended.state !== "done", children: [child] };
+		const line = { time: new Date().toISOString(), session: session.sessionManager.getSessionId(), cwd: ended.cwd, durationMs: ended.durationMs, failed: ended.state !== "done", children: [child] };
 		try {
 			mkdirSync(join(agentDir, "relay"), { recursive: true });
 			appendFileSync(join(agentDir, "relay", "dispatch.jsonl"), `${JSON.stringify(line)}\n`);
