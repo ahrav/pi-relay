@@ -51,7 +51,7 @@ async function start({ names = true, relay = true, trusted = false, eventBus, on
 			pi.on("session_start", (_event, ctx) => {
 				context = ctx;
 				look();
-				onStart();
+				onStart(look);
 			});
 		}],
 		// The packages of a host load in the order of their rows, with the one of the subagents ahead.
@@ -101,6 +101,21 @@ test("a role that a session was given stays with it when the policy goes off, an
 	await next.session.reload();
 	next.look();
 	assert.deepEqual(next.took(), [1, 1, 1], "on and off again by the file");
+});
+
+test("a role given ahead of session_start stays when the file changes ahead of it", async () => {
+	for (const names of [true, false]) {
+		writeFileSync(userFile, '{"mode":"auto"}');
+		const s = await start({
+			names,
+			onStart: (again) => {
+				writeFileSync(userFile, '{"mode":"off"}');
+				again();
+			},
+		});
+		s.look();
+		assert.deepEqual(s.took(), [1, 1, 1], `names ${names}`);
+	}
 });
 
 test("the first lookup behind a reload goes by the file and the choice of that moment, with no lookup ahead of it", async () => {

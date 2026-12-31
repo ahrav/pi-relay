@@ -21,10 +21,11 @@ which names the session that looks a role up. With an older one `~/.pi/agent/rel
 alone counts for the first lookup of a session, at its start and at a reload.
 
 **The first reload that brings this version in place of one from ahead of 31 December
-2026:** let each waiting pass of `focus` end first, and leave the mode as it is until pi
-has reloaded. The older version gave the role in each mode and leaves no word of it, so a
-pass that still waits finds no role where the mode is `off`. A client can keep the older
-version's line in the footer where the mode changes in the same step.
+2026:** the older version gave the role `focus` in each mode and leaves no word of it. So
+where a pass of `focus` still waits, or a child of it is to go on later, reload with
+`"mode": "auto"` in `~/.pi/agent/relay.json`, and turn the policy off behind the reload.
+Where the mode is `off` at the reload, such a child finds no role. A client can keep the
+older version's line in the footer where the mode changes in the same step.
 
 Name the worker model in `~/.pi/agent/subagents.json`:
 

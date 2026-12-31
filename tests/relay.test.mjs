@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { dirname, join } from "node:path";
-import { after, beforeEach, test } from "node:test";
+import { after, beforeEach, mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createContext, createFakePi, startEvent } from "./support/fake-pi.mjs";
 
@@ -362,9 +363,35 @@ test("a project's file that is a link out of the project is not followed", async
 test("with the policy off the project's file is not read", async () => {
 	writeConfig(agentDir, { mode: "off" });
 	writeFileSync(join(projectDir, ".pi", "relay.json"), "no config at all");
-	const ctx = createContext({ cwd: projectDir });
-	assert.deepEqual(await traces(await quiet(), ctx), untouched);
-	assert.equal(ctx.notifications.length, 0);
+	const read = mock.method(fs, "readFileSync");
+	syncBuiltinESMExports();
+	try {
+		const count = () => read.mock.calls.filter(({ arguments: [path] }) => String(path).startsWith(projectDir)).length;
+		const ctx = createContext({ cwd: projectDir });
+		const fake = await quiet();
+		assert.deepEqual(await traces(fake, ctx), untouched);
+		assert.deepEqual([ctx.notifications.length, count()], [0, 0]);
+		ctx.sessionManager.getBranch = () => [{ type: "custom", customType: "relay-mode", data: { mode: "auto", from: "off" } }];
+		await fake.fire("before_agent_start", startEvent(), ctx);
+		assert.ok(count() > 0, "the policy is on");
+	} finally {
+		read.mock.restore();
+		syncBuiltinESMExports();
+	}
+});
+
+test("a config at the root of the file system counts", async () => {
+	const { ConfigLoader } = await import("../extensions/relay/config.ts");
+	const real = [fs.realpathSync, fs.readFileSync];
+	fs.realpathSync = (path) => path;
+	fs.readFileSync = (path, ...rest) => (path === "/.pi/relay.json" ? '{"mode":"always"}' : real[1](path, ...rest));
+	syncBuiltinESMExports();
+	try {
+		assert.equal(new ConfigLoader(assert.fail).load(agentDir, "/", true).mode, "always");
+	} finally {
+		[fs.realpathSync, fs.readFileSync] = real;
+		syncBuiltinESMExports();
+	}
 });
 
 test("reports an invalid config once and adds no section", async () => {
