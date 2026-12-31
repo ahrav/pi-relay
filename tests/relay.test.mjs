@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -33,58 +33,149 @@ async function load(options) {
 }
 /** The policy is on in these files unless a test names another mode. */
 const writeConfig = (dir, config) => writeFileSync(join(dir, "relay.json"), JSON.stringify({ mode: "auto", ...config }));
-/** Everything that a run of the extension can change in a session, behind each event that it hears. */
+const ended = { name: "a", role: "focus", state: "done", model: "m", effort: "high", cwd: "/", durationMs: 1, turns: 1, cost: 0 };
+/** How many records stand in the dispatch log. */
+const records = () => (existsSync(join(agentDir, "relay")) ? readFileSync(join(agentDir, "relay", "dispatch.jsonl"), "utf8").trim().split("\n").length : 0);
+/** What the extension changed in a session, behind each event that it hears. */
 async function traces(fake, ctx) {
+	fake.pi.events.emit("subagents:ended", ended);
 	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
 	await fake.fire("model_select", { type: "model_select" }, ctx);
+	await fake.fire("session_tree", { type: "session_tree" }, ctx);
 	await fake.fire("input", { text: "/skill:triage TICKET-1", source: "interactive" }, ctx);
 	const event = startEvent();
-	const results = [await fake.fire("before_agent_start", event, ctx), await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: "/skills/triage/SKILL.md" }, content: [] }, ctx)];
 	const dirs = [];
 	fake.pi.events.emit("subagents:roles", dirs);
-	fake.pi.events.emit("subagents:ended", { name: "a", role: "worker", state: "done", model: "m", effort: "high", cwd: ctx.cwd, durationMs: 1, turns: 1, cost: 0 });
-	return { results, prompt: event.systemPrompt, sections: event.systemPromptOptions.sections, tools: fake.activeTools(), dirs, log: existsSync(join(agentDir, "relay")), statusCalls: ctx.statusCalls };
+	const results = [await fake.fire("before_agent_start", event, ctx), await fake.fire("tool_result", { toolName: "read", isError: false, input: { path: "/skills/triage/SKILL.md" }, content: [] }, ctx)];
+	fake.pi.events.emit("subagents:ended", ended);
+	await fake.fire("session_shutdown", { type: "session_shutdown", reason: "quit" }, ctx);
+	return { results, prompt: event.systemPrompt, sections: event.systemPromptOptions.sections, tools: fake.activeTools(), dirs, records: records(), statusCalls: ctx.statusCalls };
 }
-const untouched = { results: [undefined, undefined], prompt: "base prompt", sections: {}, tools: ["read"], dirs: [], log: false, statusCalls: 0 };
+const untouched = { results: [undefined, undefined], prompt: "base prompt", sections: {}, tools: ["read"], dirs: [], records: 0, statusCalls: 0 };
+const quiet = () => load({ tools: ["read", "Agent"], active: ["read"] });
 
 test("leaves the session as it is while the mode is off, and without a config file", async () => {
 	for (const config of [{ mode: "off", profiles: { triage: { agent: "lane" } } }, undefined]) {
 		if (config) writeConfig(agentDir, config);
 		else rmSync(join(agentDir, "relay.json"));
 		const ctx = createContext({ cwd: projectDir });
-		assert.deepEqual(await traces(await load({ tools: ["read", "Agent"], active: ["read"] }), ctx), untouched);
+		assert.deepEqual(await traces(await quiet(), ctx), untouched);
 		assert.equal(ctx.notifications.length, 0);
 	}
 });
 
-test("a config file that does not read turns the policy off and says so", async () => {
-	for (const dir of [agentDir, join(projectDir, ".pi")]) {
-		writeConfig(agentDir, {});
-		writeFileSync(join(dir, "relay.json"), '{"mode": "off", ');
+test("a config file that does not open or parse turns the policy off and says so, whatever the other file says", async () => {
+	for (const dir of [agentDir, join(projectDir, ".pi")]) for (const kind of ["cut", "a link to nowhere"]) {
+		for (const each of [agentDir, join(projectDir, ".pi")]) writeConfig(each, {});
+		const file = join(dir, "relay.json");
+		if (kind === "cut") writeFileSync(file, '{"mode": "off", ');
+		else {
+			rmSync(file);
+			symlinkSync("nowhere", file);
+		}
 		const ctx = createContext({ cwd: projectDir });
-		assert.deepEqual(await traces(await load({ tools: ["read", "Agent"], active: ["read"] }), ctx), untouched);
+		assert.deepEqual(await traces(await quiet(), ctx), untouched, `${kind} in ${dir}`);
 		assert.equal(ctx.notifications.length, 1);
-		assert.match(ctx.notifications[0].message, /relay\.json.*The mode is off until this file reads\./s);
+		assert.ok(ctx.notifications[0].message.startsWith(`relay: ${file}: `) && ctx.notifications[0].message.endsWith("It counts as mode off until it reads."), ctx.notifications[0].message);
+		rmSync(file);
 	}
 });
 
-test("/relay auto and /relay off turn the role, the records and the footer on and off", async () => {
+test("a config that changes to off, or that breaks, at the same modification time ends the records at once", async () => {
+	for (const text of ['{"mode":"off"}', '{"mode":"aut']) {
+		writeConfig(agentDir, {});
+		const file = join(agentDir, "relay.json");
+		const time = new Date(1_800_000_000_000);
+		utimesSync(file, time, time);
+		const fake = await load();
+		await fake.fire("session_start", { type: "session_start", reason: "startup" }, createContext({ cwd: projectDir }));
+		const before = records();
+		fake.pi.events.emit("subagents:ended", ended);
+		assert.equal(records(), before + 1);
+		const { mtimeMs } = statSync(file);
+		writeFileSync(file, text);
+		utimesSync(file, time, time);
+		assert.equal(statSync(file).mtimeMs, mtimeMs);
+		fake.pi.events.emit("subagents:ended", ended);
+		assert.equal(records(), before + 1);
+	}
+});
+
+test("/relay auto and /relay off turn the records and the footer on and off, and a role that was given stays for the children that have it", async () => {
 	writeConfig(agentDir, { mode: "off" });
 	const fake = await load();
-	const ctx = createContext({ cwd: projectDir });
+	const ctx = createContext({ cwd: projectDir, branch: fake.entries });
 	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
 	const seen = () => {
 		const dirs = [];
 		fake.pi.events.emit("subagents:roles", dirs);
-		fake.pi.events.emit("subagents:ended", { name: "a", role: "focus", state: "done", model: "m", effort: "high", cwd: projectDir, durationMs: 1, turns: 1, cost: 0 });
-		const log = join(agentDir, "relay", "dispatch.jsonl");
-		return [dirs.length, existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").length : 0, ctx.status.get("relay")];
+		fake.pi.events.emit("subagents:ended", ended);
+		return [dirs.length, records(), ctx.status.get("relay")];
 	};
 	assert.deepEqual(seen(), [0, 0, undefined]);
 	await fake.commands.get("relay").handler("auto", ctx);
 	assert.deepEqual(seen(), [1, 1, "relay: auto → focus"]);
 	await fake.commands.get("relay").handler("off", ctx);
-	assert.deepEqual(seen(), [0, 1, undefined]);
+	assert.deepEqual(seen(), [1, 1, undefined]);
+	await fake.commands.get("relay").handler("always", ctx);
+	await fake.fire("session_shutdown", { type: "session_shutdown", reason: "new" }, ctx);
+	assert.equal(ctx.status.get("relay"), undefined);
+});
+
+test("the role that another extension asks for while pi loads it goes by the user's config, and ahead of session_start it is given", async () => {
+	for (const [config, count] of [[undefined, 0], ['{"mode":"off"}', 0], ['{"mode":', 0], ['{"mode":"auto"}', 1]]) {
+		rmSync(join(agentDir, "relay.json"), { force: true });
+		if (config !== undefined) writeFileSync(join(agentDir, "relay.json"), config);
+		const fake = await load();
+		const dirs = [];
+		fake.whileLoading(() => fake.pi.events.emit("subagents:roles", dirs));
+		assert.equal(dirs.length, count, config);
+		fake.pi.events.emit("subagents:roles", dirs);
+		assert.equal(dirs.length, count + 1, config);
+	}
+});
+
+test("a pass that ends while the session moves to another branch goes by the mode of that branch", async () => {
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	const at = (mode) => (ctx.sessionManager.getBranch = () => [{ type: "custom", customType: "relay-mode", data: { mode } }]);
+	at("off");
+	await fake.fire("session_start", { type: "session_start", reason: "startup" }, ctx);
+	for (const [mode, count] of [["always", 1], ["off", 1], ["auto", 2]]) {
+		at(mode);
+		fake.pi.events.emit("subagents:ended", ended);
+		assert.equal(records(), count, mode);
+	}
+});
+
+test("hears of a role lookup and of ended passes ahead of session_start, and goes by the mode of the session", async () => {
+	for (const [user, branch, count] of [["auto", [], 2], ["off", [], 0], ["off", ["always"], 2], ["auto", ["off"], 0]]) {
+		writeConfig(agentDir, { mode: user });
+		const fake = await load();
+		const dirs = [];
+		fake.pi.events.emit("subagents:roles", dirs);
+		fake.pi.events.emit("subagents:ended", ended);
+		fake.pi.events.emit("subagents:ended", ended);
+		assert.deepEqual([dirs.length, records()], [1, 0]);
+		await fake.fire("session_start", { type: "session_start", reason: "reload" }, createContext({ cwd: projectDir, branch: branch.map((mode) => ({ type: "custom", customType: "relay-mode", data: { mode } })) }));
+		assert.equal(records(), count, `${user} ${branch}`);
+		if (count) assert.match(readFileSync(join(agentDir, "relay", "dispatch.jsonl"), "utf8"), /"session":"session-1"/);
+		rmSync(join(agentDir, "relay"), { recursive: true, force: true });
+	}
+});
+
+test("the footer follows the model and the branch", async () => {
+	writeConfig(agentDir, { orchestrators: ["prov/big-*"] });
+	const fake = await load();
+	const ctx = createContext({ cwd: projectDir });
+	await fake.fire("model_select", { type: "model_select" }, ctx);
+	assert.equal(ctx.status.get("relay"), "relay: auto → focus");
+	ctx.model = { provider: "prov", id: "small" };
+	await fake.fire("model_select", { type: "model_select" }, ctx);
+	assert.equal(ctx.status.get("relay"), "relay: model is not an orchestrator");
+	ctx.sessionManager.getBranch = () => [{ type: "custom", customType: "relay-mode", data: { mode: "off" } }];
+	await fake.fire("session_tree", { type: "session_tree" }, ctx);
+	assert.equal(ctx.status.get("relay"), undefined);
 });
 
 test("adds the policy section for a session with the Agent tool", async () => {
@@ -161,19 +252,19 @@ test("applies the policy only to models that match the orchestrator patterns", a
 	assert.equal(ctx.status.get("relay"), "relay: model is not an orchestrator");
 });
 
-test("removes a section left by an earlier run when the policy turns off", async () => {
+test("leaves a section of another extension alone while the mode is off", async () => {
 	writeConfig(agentDir, { mode: "off" });
 	const fake = await load();
 	const event = startEvent();
-	event.systemPromptOptions.sections.relay = "stale";
+	event.systemPromptOptions.sections.relay = "of another";
 	await fake.fire("before_agent_start", event, createContext({ cwd: projectDir }));
-	assert.equal("relay" in event.systemPromptOptions.sections, false);
+	assert.deepEqual(event.systemPromptOptions.sections, { relay: "of another" });
 });
 
 test("/relay sets the session mode, records it, and restores it from the branch", async () => {
 	writeConfig(agentDir, { mode: "off" });
 	const fake = await load();
-	const ctx = createContext({ cwd: projectDir });
+	const ctx = createContext({ cwd: projectDir, branch: fake.entries });
 	await fake.commands.get("relay").handler("always", ctx);
 	assert.deepEqual(fake.entries, [{ type: "custom", customType: "relay-mode", data: { mode: "always" } }]);
 	const event = startEvent();
@@ -286,7 +377,6 @@ test("appends a skill profile note when the model reads a profiled SKILL.md", as
 test("hands the subagents package the directory of the focus role", async () => {
 	const fake = await load();
 	const dirs = [];
-	await fake.fire("session_start", { type: "session_start", reason: "startup" }, createContext({ cwd: projectDir }));
 	fake.pi.events.emit("subagents:roles", dirs);
 	assert.equal(dirs.length, 1);
 	assert.match(readFileSync(join(dirs[0], "focus.md"), "utf8"), /^---\nname: focus\n/);
@@ -321,6 +411,8 @@ test("validateConfig names the wrong field", async () => {
 	assert.throws(() => validateConfig({ orchestrators: "x" }, "file"), /orchestrators must be an array of strings/);
 	assert.throws(() => validateConfig({ profiles: { a: { maxParallel: 1.5 } } }, "file"), /profiles\.a\.maxParallel must be a positive integer/);
 	assert.throws(() => validateConfig({ modle: "auto" }, "file"), /unknown field modle/);
+	assert.throws(() => validateConfig({ profiles: { a: { maxParalell: 2 } } }, "file"), /unknown field profiles\.a\.maxParalell/);
+	assert.throws(() => validateConfig({ profiles: { a: [] } }, "file"), /profiles\.a must be an object/);
 	assert.deepEqual(validateConfig({ mode: "always", worker: "w" }, "file"), { mode: "always", worker: "w" });
 	assert.equal(matchesModel([], "any/model"), true);
 	assert.equal(matchesModel(["a/b"], "a/b"), true);

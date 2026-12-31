@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
@@ -70,8 +70,9 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 				if (entry === null || typeof entry !== "object" || Array.isArray(entry)) fail(field, "an object");
 				const profiles: Record<string, SkillProfile> = {};
 				for (const [skill, profile] of Object.entries(entry as Record<string, unknown>)) {
-					if (profile === null || typeof profile !== "object") fail(`profiles.${skill}`, "an object");
-					const { agent, maxParallel } = profile as Record<string, unknown>;
+					if (profile === null || typeof profile !== "object" || Array.isArray(profile)) fail(`profiles.${skill}`, "an object");
+					const { agent, maxParallel, ...rest } = profile as Record<string, unknown>;
+					for (const field of Object.keys(rest)) throw new Error(`${source}: unknown field profiles.${skill}.${field}`);
 					if (agent !== undefined && (typeof agent !== "string" || agent === "")) fail(`profiles.${skill}.agent`, "a non-empty string");
 					if (maxParallel !== undefined && (!Number.isInteger(maxParallel) || (maxParallel as number) < 1)) fail(`profiles.${skill}.maxParallel`, "a positive integer");
 					profiles[skill] = { agent: agent as string | undefined, maxParallel: maxParallel as number | undefined };
@@ -87,17 +88,27 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 }
 
 interface CachedFile {
-	mtimeMs: number;
-	/** Undefined for a file that fails to parse or validate. */
+	/** Undefined for a file that does not open. */
+	text: string | undefined;
+	/** Undefined for a file that does not open, parse or validate. */
 	value: Partial<RelayConfig> | undefined;
+}
+
+/** Whether nothing stands at the path. A link that leads nowhere stands there. */
+function isAbsent(path: string): boolean {
+	try {
+		return lstatSync(path, { throwIfNoEntry: false }) === undefined;
+	} catch {
+		return false;
+	}
 }
 
 /**
  * Loads `relay.json` from the agent directory and, in a trusted project, from
  * `.pi/relay.json`. The project file overrides the user file field by field.
- * A file is parsed again only when its modification time changes. A file that
- * fails to parse or validate is reported once per change, and the mode is `off`
- * until it reads, since it can be the one that said so.
+ * Each load reads the files and parses one only when its text changed. One that
+ * stands there and fails to open, parse or validate is reported once per change,
+ * and the mode is `off` until it reads, since it can be the one that said so.
  */
 export class ConfigLoader {
 	#cache = new Map<string, CachedFile>();
@@ -108,21 +119,27 @@ export class ConfigLoader {
 	}
 
 	#read(path: string): Partial<RelayConfig> | undefined {
-		if (!existsSync(path)) {
-			this.#cache.delete(path);
-			return {};
-		}
-		const mtimeMs = statSync(path).mtimeMs;
-		const cached = this.#cache.get(path);
-		if (cached?.mtimeMs === mtimeMs) return cached.value;
+		let text: string | undefined;
 		let value: Partial<RelayConfig> | undefined;
+		let why = "";
 		try {
-			value = validateConfig(JSON.parse(readFileSync(path, "utf8")), path);
+			text = readFileSync(path, "utf8");
 		} catch (error) {
-			const why = error instanceof Error ? error.message : String(error);
-			this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. The mode is off until this file reads.`);
+			if (isAbsent(path)) {
+				this.#cache.delete(path);
+				return {};
+			}
+			why = String(error);
 		}
-		this.#cache.set(path, { mtimeMs, value });
+		const cached = this.#cache.get(path);
+		if (cached && cached.text === text) return cached.value;
+		try {
+			if (text !== undefined) value = validateConfig(JSON.parse(text), path);
+		} catch (error) {
+			why = error instanceof Error ? error.message : String(error);
+		}
+		if (!value) this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. It counts as mode off until it reads.`);
+		this.#cache.set(path, { text, value });
 		return value;
 	}
 
