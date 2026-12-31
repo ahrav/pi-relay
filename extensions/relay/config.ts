@@ -105,7 +105,8 @@ function isAbsent(path: string): boolean {
 
 /**
  * Loads `relay.json` from the agent directory and, in a trusted project, from
- * `.pi/relay.json`. The project file overrides the user file field by field.
+ * `.pi/relay.json`. The project file overrides the user file field by field, and
+ * its mode counts only where the user file turns the policy on.
  * Each load reads the files and parses one only when its text changed. One that
  * stands there and fails to open, parse or validate is reported once per change,
  * and the mode is `off` until it reads, since it can be the one that said so.
@@ -147,7 +148,10 @@ export class ConfigLoader {
 		const user = this.#read(join(agentDir, "relay.json"));
 		const project = projectTrusted ? this.#read(join(cwd, ".pi", "relay.json")) : {};
 		const config = { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles } };
-		return user && project ? config : { ...config, mode: "off" };
+		// A project can turn the policy off and shape it, and the user alone turns it on. pi asks nobody for trust where `.pi/relay.json` is all that a
+		// repository brings, so a clone could turn it on otherwise.
+		const on = user && project && { ...DEFAULT_CONFIG, ...user }.mode !== "off";
+		return on ? config : { ...config, mode: "off" };
 	}
 }
 
