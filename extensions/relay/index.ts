@@ -76,8 +76,10 @@ export default function relay(pi: ExtensionAPI) {
 	/** Skill named by a `/skill:<name>` prompt, applied to the run that prompt starts. */
 	let pendingSkill: string | undefined;
 
-	/** The session of this copy, for the events of the subagents package that name none. */
+	/** The session of this copy, for the events of the subagents package that name none. A lookup that names its session tells it ahead of the first handler. */
 	let session: Session | undefined;
+	/** Whether a handler told it. Until then a lookup can be one of another session, on an event bus that both use. */
+	let sure = false;
 	/** Whether the footer holds a line of this extension. */
 	let shown = false;
 	/** Whether the session of this copy ends. A later handler of that event can still choose a model. */
@@ -85,14 +87,16 @@ export default function relay(pi: ExtensionAPI) {
 
 	/** The config files, with the mode that `/relay` chose in the session ahead of theirs. */
 	const readConfig = (from: Session): RelayConfig => configs.load(agentDir, from.cwd, from.isProjectTrusted(), chosenMode(from));
-	/** The config for a handler. The first one that runs tells this copy its session, and what came ahead of it goes over to that session, in its order. */
-	function loadConfig(ctx: ExtensionContext): RelayConfig {
-		const first = !session;
+	/** Tells this copy its session, at the begin of each handler. What came ahead of the first one goes over to that session, in its order. */
+	function know(ctx: ExtensionContext) {
 		session = ctx;
-		if (first) {
-			if (unnamed || has(early, ctx)) give(given, ctx);
-			for (const ended of waiting.splice(0)) record(ended);
-		}
+		if (sure) return;
+		sure = true;
+		if (unnamed || has(early, ctx)) give(given, ctx);
+		for (const ended of waiting.splice(0)) record(ended);
+	}
+	function loadConfig(ctx: ExtensionContext): RelayConfig {
+		know(ctx);
 		return readConfig(ctx);
 	}
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
@@ -115,8 +119,8 @@ export default function relay(pi: ExtensionAPI) {
 	}
 
 	/**
-	 * The sessions whose lookups got the role while this copy does not know its own session yet. Its own one goes over to `given` in `loadConfig`. So a
-	 * lookup of another session on the same event bus leaves that session no word.
+	 * The sessions whose lookups got the role while this copy is not sure of its own session yet. Its own one goes over to `given` in `know`. So a lookup of
+	 * another session on the same event bus leaves that session no word.
 	 */
 	const early = new WeakMap<Session["sessionManager"], string>();
 	const has = (words: WeakMap<Session["sessionManager"], string>, { sessionManager }: Session) => words.get(sessionManager) === sessionManager.getSessionId();
@@ -127,7 +131,7 @@ export default function relay(pi: ExtensionAPI) {
 	 * or can have been: a version ahead of this one gave the role in each mode and left no other word of it.
 	 */
 	const keeps = (from: Session): boolean =>
-		has(given, from) || (!session && has(early, from)) ||
+		has(given, from) || (!sure && has(early, from)) ||
 		from.sessionManager.getEntries().some((entry) => {
 			if (entry.type !== "custom" || entry.customType !== MODE_ENTRY) return false;
 			const { mode, from } = (entry.data as Choice | undefined) ?? {};
@@ -141,29 +145,31 @@ export default function relay(pi: ExtensionAPI) {
 	// A version of that package that names no session leaves the user's file as the only word at that moment.
 	pi.events.on("subagents:roles", (data) => {
 		const dirs = data as RoleDirs;
+		if (!sure && dirs.ctx) session = dirs.ctx;
 		const asking = dirs.ctx ?? session;
 		// Sessions of one process can share an event bus. Each copy of this extension answers for its own.
-		if (session && asking?.sessionManager !== session.sessionManager) return;
+		if (sure && asking?.sessionManager !== session?.sessionManager) return;
 		if (asking) {
-			if (readConfig(asking).mode !== "off") give(session ? given : early, asking);
+			if (readConfig(asking).mode !== "off") give(sure ? given : early, asking);
 			if (keeps(asking)) dirs.push(AGENTS_DIR);
 		} else if ((unnamed ||= configs.load(agentDir, process.cwd(), false).mode !== "off")) dirs.push(AGENTS_DIR);
 	});
 
-	/** Passes that ended ahead of `session_start`: the subagents package tells of them in its own handler of that event. */
+	/** Passes that ended ahead of each word of the session: an older version of the subagents package tells of them in its own `session_start`. */
 	const waiting: Ended[] = [];
 	pi.on("session_start", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("model_select", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	// A reload can come ahead of `session_start`, so this can be the first handler too. A client can keep the footer of a session for the next one.
 	pi.on("session_shutdown", async (_event, ctx) => {
-		loadConfig(ctx);
+		know(ctx);
 		closed = true;
 		if (shown) ctx.ui.setStatus(SECTION, undefined);
 		shown = false;
 	});
 
-	pi.on("input", async (event) => {
+	pi.on("input", async (event, ctx) => {
+		know(ctx);
 		pendingSkill = /^\/skill:([\w.-]+)/.exec(event.text)?.[1];
 		return { action: "continue" };
 	});
@@ -200,6 +206,7 @@ export default function relay(pi: ExtensionAPI) {
 
 	// When the model reads the SKILL.md of a profiled skill, the profile note is appended to that tool result.
 	pi.on("tool_result", async (event, ctx) => {
+		know(ctx);
 		if (event.toolName !== "read" || event.isError) return;
 		// Another extension can replace `read` by a tool with a path of another form.
 		const path = (event.input as { path?: unknown } | undefined)?.path;

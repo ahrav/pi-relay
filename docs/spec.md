@@ -42,7 +42,8 @@ turns the policy on, and `policyPath` in a project's file is refused: a clone co
 name any file of the user and put its text into the prompt. The roles that a project
 names are plain names and its `briefDir` is a folder below it, since both stand in a
 text that speaks in the user's name. A link that leads out of the project is not
-followed. A change counts at the
+followed. A `.pi` that is a file holds no config, and one that does not open, as a
+folder without rights or a link in a circle, counts as off. A change counts at the
 next prompt, and at once for the role and the dispatch log. A file that stands there and does not open, parse or
 validate counts as `mode: "off"` until it reads, since it can be the one that said
 `off`. In a session with a UI, a warning at the
@@ -114,7 +115,11 @@ Checked against pi 1.12.0 and subagents 0.1.0:
   that asks, from subagents #25 on. An older version names none. Ahead of
   `session_start` the user's `relay.json` alone then says whether the role is given.
 - `subagents:ended` names no session, and sessions of one process can share an event
-  bus. The README asks for a bus of its own for each session.
+  bus. The README asks for a bus of its own for each session. A pass that ends ahead of
+  the first handler belongs to the session that the last lookup named. With an older
+  version of subagents it waits for that handler, and the mode of that moment counts.
+- `AgentSessionRuntime.dispose()` emits `session_shutdown`, and `AgentSession.dispose()`
+  emits nothing.
 - `roles.<name>.model` in `subagents.json` takes precedence over role
   frontmatter, and a model named in a call takes precedence over both.
 - Children run with `PI_SUBAGENT_CHILD=1`.

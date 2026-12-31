@@ -94,11 +94,14 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 function checkProject(value: Partial<RelayConfig>) {
 	if (value.policyPath !== undefined) throw new Error("policyPath belongs in relay.json of the agent directory");
 	for (const role of [value.worker, ...Object.values(value.profiles ?? {}).map((profile) => profile.agent)])
-		if (role !== undefined && !/^[\w.:-]{1,64}$/.test(role)) throw new Error("a role in a project's file is a name of letters, digits and . : _ -");
+		if (role !== undefined && !/^[\p{L}\p{M}\p{N}.:_-]{1,64}$/u.test(role)) throw new Error(`the role ${shown(role)} is no name of 1 to 64 letters, digits and . : _ -${MOVE}`);
 	const dir = value.briefDir;
-	if (dir !== undefined && (!/^[\w./-]{1,200}$/.test(dir) || dir.startsWith("/") || dir.split("/").includes("..")))
-		throw new Error("briefDir in a project's file is a folder below the project");
+	if (dir !== undefined && (!/^[\p{L}\p{M}\p{N}./_-]{1,200}$/u.test(dir) || dir.startsWith("/") || dir.split("/").includes("..")))
+		throw new Error(`briefDir ${shown(dir)} is no folder below the project, of 1 to 200 letters, digits and . / _ -${MOVE}`);
 }
+
+const shown = (value: string) => JSON.stringify(value.length > 80 ? `${value.slice(0, 80)}…` : value);
+const MOVE = ". Another one belongs in relay.json of the agent directory";
 
 interface CachedFile {
 	/** Undefined for a file that does not open. */
@@ -107,12 +110,12 @@ interface CachedFile {
 	value: Partial<RelayConfig> | undefined;
 }
 
-/** Whether nothing stands at the path, also where a part of it is a file or a link in a circle. A link that leads nowhere stands there. */
+/** Whether nothing stands at the path, also where a folder of it is a file. A link that leads nowhere stands there. */
 function isAbsent(path: string): boolean {
 	try {
 		return lstatSync(path, { throwIfNoEntry: false }) === undefined;
 	} catch (error) {
-		return ["ENOTDIR", "ELOOP"].includes((error as NodeJS.ErrnoException).code ?? "");
+		return (error as NodeJS.ErrnoException).code === "ENOTDIR";
 	}
 }
 

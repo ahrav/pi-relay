@@ -122,23 +122,37 @@ test("a role given ahead of session_start stays when the file changes ahead of i
 });
 
 test("passes that end ahead of session_start are recorded in their order, also where a model is chosen between them", async () => {
-	writeFileSync(userFile, '{"mode":"auto"}');
-	const s = await start({
-		onStart: async ({ end, select }) => {
-			end("first");
-			await select();
-			end("second");
-		},
-	});
-	assert.deepEqual(written(), ["first", "second"].map((name) => [name, s.session.sessionManager.getSessionId()]));
+	for (const names of [true, false]) {
+		rmSync(log, { force: true });
+		writeFileSync(userFile, '{"mode":"auto"}');
+		const s = await start({
+			names,
+			onStart: async ({ end, select }) => {
+				end("first");
+				await select();
+				end("second");
+			},
+		});
+		assert.deepEqual(written(), ["first", "second"].map((name) => [name, s.session.sessionManager.getSessionId()]), `names ${names}`);
+	}
+});
+
+test("a pass that ends ahead of session_start goes by the mode of its end, where the lookup ahead of it named the session", async () => {
+	for (const [at, later] of [["auto", "off"], ["off", "auto"]]) {
+		rmSync(log, { force: true });
+		writeFileSync(userFile, JSON.stringify({ mode: at }));
+		await start({ onStart: ({ end }) => (end("early"), writeFileSync(userFile, JSON.stringify({ mode: later }))) });
+		assert.equal(records(), at === "auto" ? 1 : 0, at);
+	}
 });
 
 test("a reload that comes ahead of session_start loses neither the role nor a record", async () => {
-	for (const mode of ["auto", "off"]) {
+	for (const names of [true, false]) for (const mode of ["auto", "off"]) {
 		rmSync(log, { force: true });
 		writeFileSync(userFile, '{"mode":"auto"}');
 		let first = true;
 		const s = await start({
+			names,
 			onStart: async ({ end, reload }) => {
 				if (!first) return;
 				first = false;
@@ -148,7 +162,8 @@ test("a reload that comes ahead of session_start loses neither the role nor a re
 			},
 		});
 		s.look();
-		assert.deepEqual([s.took(), written()], [[1, 1, 1], mode === "auto" ? [["first", s.session.sessionManager.getSessionId()]] : []], `${mode} in the file at the reload`);
+		// Where the lookup names no session, the user's file is the only word for the first one behind the reload.
+		assert.deepEqual([s.took(), written()], [[1, names || mode === "auto" ? 1 : 0, 1], names || mode === "auto" ? [["first", s.session.sessionManager.getSessionId()]] : []], `names ${names}, ${mode} in the file at the reload`);
 	}
 });
 
