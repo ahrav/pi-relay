@@ -7,15 +7,11 @@ export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["rea
 	const entries = [];
 	const listeners = new Map();
 	let activeTools = [...active];
-	let loading = false;
 	const pi = {
 		on: (event, handler) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
 		registerCommand: (name, options) => commands.set(name, options),
 		getAllTools: () => tools.map((name) => ({ name })),
-		getActiveTools: () => {
-			if (loading) throw new Error("Extension runtime not initialized.");
-			return [...activeTools];
-		},
+		getActiveTools: () => [...activeTools],
 		setActiveTools: (names) => {
 			activeTools = [...names];
 		},
@@ -34,12 +30,6 @@ export function createFakePi({ tools = ["read", "bash", "Agent"], active = ["rea
 		listeners,
 		entries,
 		activeTools: () => [...activeTools],
-		/** Runs `ask` as pi runs an extension that it loads: each question about the session throws. */
-		whileLoading: (ask) => {
-			loading = true;
-			ask();
-			loading = false;
-		},
 		/** Fires an event and returns the last handler result that is not undefined. */
 		async fire(event, payload, ctx) {
 			let result;

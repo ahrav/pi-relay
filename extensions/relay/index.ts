@@ -11,9 +11,9 @@ import { profileNote, renderPolicy, TemplateCache } from "./policy.ts";
  * delegation through the `Agent` tool of the subagents package, states when to split a request, and
  * defines the brief each child receives. The session's model reads the
  * section and chooses which pieces to delegate. The extension makes no model
- * call. In a session whose mode is `off`, the default, it changes nothing: the
- * prompt, the tools, the roles and the footer stay as they are, and no record is
- * written.
+ * call. Where nothing turned the policy on in a session, it changes nothing there:
+ * the prompt, the tools, the roles and the footer stay as they are, and no record
+ * is written.
  */
 
 const SECTION = "relay";
@@ -23,6 +23,10 @@ const TOOL = "Agent";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGED_TEMPLATE = join(HERE, "policy.md");
 const AGENTS_DIR = join(HERE, "..", "..", "agents");
+
+/** Where the copy of this extension that a reload ends leaves a word for the next one. */
+const GIVEN = Symbol.for("pi-relay.given");
+const slots = globalThis as { [GIVEN]?: string };
 
 /** What the config of a session depends on. The events of the subagents package carry no context, so the last one is kept. */
 interface Place {
@@ -95,23 +99,17 @@ export default function relay(pi: ExtensionAPI) {
 		ctx.ui.setStatus(SECTION, reason === "off" ? undefined : reason ? `relay: ${reason}` : `relay: ${config.mode} → ${config.worker}`);
 	}
 
-	/** Whether pi has loaded its extensions. Until then it refuses each question about the session. */
-	function isLoaded(): boolean {
-		try {
-			pi.getActiveTools();
-			return true;
-		} catch {
-			return false;
-		}
-	}
-
-	// The subagents package asks for role directories each time it looks up a role: while it loads, for the text of its `Agent` tool, which goes by the
-	// user's config here; in its `session_start`, where it can start passes that waited over a reload and the mode is not known yet, so the role is given;
-	// and later, also for a pass that waited or a child that goes on, so a role that was once given stays for the session.
-	let given = false;
+	/**
+	 * The session in which the policy was on when a lookup asked for the role. The subagents package looks a role up again when a pass that waited starts
+	 * and when a child goes on, so the role stays while pi has that session open. A reload hands the word on, since the waiting passes outlive it too, and
+	 * that package can start them in its own `session_start`, ahead of the one below.
+	 */
+	let given = slots[GIVEN];
+	delete slots[GIVEN];
 	pi.events.on("subagents:roles", (dirs) => {
-		if (place) given ||= readConfig(place).mode !== "off";
-		if (place ? given : isLoaded() || configs.load(agentDir, process.cwd(), false).mode !== "off") (dirs as string[]).push(AGENTS_DIR);
+		const id = place?.sessions.getSessionId();
+		if (place && readConfig(place).mode !== "off") given = id;
+		if (given !== undefined && (id === undefined || id === given)) (dirs as string[]).push(AGENTS_DIR);
 	});
 
 	/** Passes that ended ahead of `session_start`: the subagents package tells of them in its own handler of that event. */
@@ -123,7 +121,8 @@ export default function relay(pi: ExtensionAPI) {
 	pi.on("session_tree", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	pi.on("model_select", async (_event, ctx) => showStatus(ctx, loadConfig(ctx)));
 	// A client can keep the footer of a session for the next one.
-	pi.on("session_shutdown", async (_event, ctx) => {
+	pi.on("session_shutdown", async (event, ctx) => {
+		if (event.reason === "reload" && given !== undefined) slots[GIVEN] = given;
 		if (shown) ctx.ui.setStatus(SECTION, undefined);
 		shown = false;
 	});
