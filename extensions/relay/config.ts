@@ -1,5 +1,5 @@
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
 
@@ -87,27 +87,62 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 	return out;
 }
 
+const NAME = /^[\p{L}\p{M}\p{N}.:_-]{1,64}$/u;
+const FOLDER = /^[\p{L}\p{M}\p{N}./_-]{1,200}$/u;
+const MOVE = ". Another one belongs in relay.json of the agent directory";
+const shown = (value: string) => JSON.stringify(value.length > 80 ? `${value.slice(0, 80)}…` : value);
+
 /**
- * Holds a project's file to what a repository may say. Its values stand in the policy text, which speaks in the user's name, so each is a role name or a
+ * Holds a project's file to what a repository may say. Its values stand in the policy text, which speaks in the user's name, so each is a name or a
  * folder of the project, and none is a file of the user or a sentence.
  */
 function checkProject(value: Partial<RelayConfig>) {
 	if (value.policyPath !== undefined) throw new Error("policyPath belongs in relay.json of the agent directory");
-	for (const role of [value.worker, ...Object.values(value.profiles ?? {}).map((profile) => profile.agent)])
-		if (role !== undefined && !/^[\p{L}\p{M}\p{N}.:_-]{1,64}$/u.test(role)) throw new Error(`the role ${shown(role)} is no name of 1 to 64 letters, digits and . : _ -${MOVE}`);
+	const profiles = Object.entries(value.profiles ?? {});
+	for (const [what, name] of [["worker", value.worker], ...profiles.map(([skill]) => ["skill", skill]), ...profiles.map(([, { agent }]) => ["agent", agent])])
+		if (name !== undefined && !NAME.test(name)) throw new Error(`the ${what} ${shown(name)} is no name of 1 to 64 letters, digits and . : _ -${MOVE}`);
 	const dir = value.briefDir;
-	if (dir !== undefined && (!/^[\p{L}\p{M}\p{N}./_-]{1,200}$/u.test(dir) || dir.startsWith("/") || dir.split("/").includes("..")))
+	if (dir !== undefined && (!FOLDER.test(dir) || dir.startsWith("/") || dir.split("/").includes("..")))
 		throw new Error(`briefDir ${shown(dir)} is no folder below the project, of 1 to 200 letters, digits and . / _ -${MOVE}`);
 }
 
-const shown = (value: string) => JSON.stringify(value.length > 80 ? `${value.slice(0, 80)}…` : value);
-const MOVE = ". Another one belongs in relay.json of the agent directory";
+/** Whether a path lies below the project, both without links. */
+function isBelow(project: string, path: string): boolean {
+	const way = relative(project, path);
+	return way.split(sep)[0] !== ".." && !isAbsolute(way);
+}
+
+function isSame(a: string, b: string): boolean {
+	try {
+		return realpathSync(a) === realpathSync(b);
+	} catch {
+		return false;
+	}
+}
+
+/** Why the briefs of a project cannot go to `dir`, or nothing. The session makes what is absent of it. */
+function folderFault(project: string, dir: string): string {
+	const why = `briefDir ${shown(dir)} is no folder below the project, or a link leads out of it`;
+	try {
+		let at = realpathSync(project);
+		for (const part of dir.split("/")) {
+			at = join(at, part);
+			if (lstatSync(at, { throwIfNoEntry: false }) === undefined) return "";
+			if (!statSync(at).isDirectory() || !isBelow(realpathSync(project), realpathSync(at))) return why;
+		}
+		return "";
+	} catch {
+		return why;
+	}
+}
 
 interface CachedFile {
 	/** Undefined for a file that does not open. */
 	text: string | undefined;
 	/** Undefined for a file that does not open, parse or validate. */
 	value: Partial<RelayConfig> | undefined;
+	/** The fault of the folder for briefs that was reported last. The folder can change while the file stays as it is. */
+	folder?: string;
 }
 
 /** Whether nothing stands at the path, also where a folder of it is a file. A link that leads nowhere stands there. */
@@ -145,8 +180,7 @@ export class ConfigLoader {
 		try {
 			// A repository can hold a link to any file of the user.
 			const file = project === undefined ? path : realpathSync(path);
-			const below = project === undefined ? "" : relative(realpathSync(project), file);
-			if (below.split(sep)[0] === ".." || isAbsolute(below)) throw new Error("it leads out of the project");
+			if (project !== undefined && !isBelow(realpathSync(project), file)) throw new Error("it leads out of the project");
 			text = readFileSync(file, "utf8");
 		} catch (error) {
 			if (isAbsent(path)) {
@@ -169,11 +203,26 @@ export class ConfigLoader {
 		return value;
 	}
 
+	#readProject(agentDir: string, cwd: string): Partial<RelayConfig> | undefined {
+		const path = join(cwd, ".pi", "relay.json");
+		// The agent directory can be the `.pi` of the project. Its file is the user's then.
+		if (isSame(agentDir, dirname(path))) return {};
+		const value = this.#read(path, cwd);
+		if (value?.briefDir === undefined) return value;
+		const fault = folderFault(cwd, value.briefDir);
+		const cached = this.#cache.get(path);
+		if (cached && cached.folder !== fault) {
+			cached.folder = fault;
+			if (fault) this.#report(`${path}: ${fault}. It counts as mode off until it is mended.`);
+		}
+		return fault ? undefined : value;
+	}
+
 	/** `chosen` is the mode that `/relay` set in the session, ahead of the files. */
 	load(agentDir: string, cwd: string, projectTrusted: boolean, chosen?: RelayMode): RelayConfig {
 		const user = this.#read(join(agentDir, "relay.json"));
 		const usersMode = chosen ?? (user ? (user.mode ?? DEFAULT_CONFIG.mode) : "off");
-		const project = projectTrusted && usersMode !== "off" ? this.#read(join(cwd, ".pi", "relay.json"), cwd) : {};
+		const project = projectTrusted && usersMode !== "off" ? this.#readProject(agentDir, cwd) : {};
 		const mode = chosen ?? (project ? (project.mode ?? usersMode) : "off");
 		return { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles }, mode };
 	}
