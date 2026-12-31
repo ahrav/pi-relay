@@ -330,6 +330,35 @@ test("a project names no policy file, and its fields count where /relay turned t
 	assert.match(on.systemPromptOptions.sections.relay, /`subagent_type: "project-worker"`/);
 });
 
+test("a project whose .pi is a file or a link in a circle has no file of ours, and the user's word stands", async () => {
+	for (const lay of [(dir) => writeFileSync(dir, ""), (dir) => symlinkSync(".pi", dir)]) {
+		const dir = join(projectDir, ".pi");
+		rmSync(dir, { recursive: true, force: true });
+		lay(dir);
+		const fake = await load();
+		const ctx = createContext({ cwd: projectDir });
+		const event = startEvent();
+		await fake.fire("before_agent_start", event, ctx);
+		assert.match(event.systemPromptOptions.sections.relay, /two or more/);
+		assert.equal(ctx.notifications.length, 0);
+	}
+});
+
+test("a project whose .pi does not open counts as off and says so", { skip: process.getuid?.() === 0 }, async () => {
+	const dir = join(projectDir, ".pi");
+	const ctx = createContext({ cwd: projectDir });
+	const fake = await load();
+	const event = startEvent();
+	fs.chmodSync(dir, 0);
+	try {
+		await fake.fire("before_agent_start", event, ctx);
+	} finally {
+		fs.chmodSync(dir, 0o755);
+	}
+	assert.equal(event.systemPromptOptions.sections.relay, undefined);
+	assert.match(ctx.notifications[0].message, /EACCES.*mode off until it reads/);
+});
+
 test("a project's file holds names and a folder below it, and no sentence", async () => {
 	const warned = async (config) => {
 		writeConfig(join(projectDir, ".pi"), config);

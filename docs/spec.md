@@ -24,7 +24,7 @@ which starts the children, enforces the model allowlist, and reports child usage
 | Part | Behavior |
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
-| Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the user's config names a replacement file. |
+| Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}` and `{{maxParallel}}`. `policyPath` in the user's config names a replacement file, which can hold `{{briefDir}}` too. |
 | Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles` and the mode is `auto` or `always`. A session that was given the role keeps it while pi has it open, also over a reload, and one whose `/relay` entries say that the policy was on keeps it for good, so that a waiting or continued child finds it. Its model is set in `subagents.json` under `roles.focus`. |
 | Tool activation | When `Agent` is registered and inactive, the handler activates it. It stays active when the policy ends in that session. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
