@@ -51,6 +51,8 @@ export default function relay(pi: ExtensionAPI) {
 
 	/** The config as this session last read it. The events of the subagents package carry no context to read it by. */
 	let last: RelayConfig | undefined;
+	/** Whether this extension activated the `Agent` tool in this session. */
+	let activated = false;
 	/** Whether the footer holds a line of this extension. */
 	let shown = false;
 
@@ -116,6 +118,8 @@ export default function relay(pi: ExtensionAPI) {
 		const sections = event.systemPromptOptions.sections;
 		if (inactiveReason(ctx, config)) {
 			delete sections[SECTION];
+			if (activated) pi.setActiveTools(pi.getActiveTools().filter((name) => name !== TOOL));
+			activated = false;
 			return;
 		}
 		const mode = effectiveMode(config) as Exclude<RelayMode, "off">;
@@ -131,9 +135,12 @@ export default function relay(pi: ExtensionAPI) {
 		const profile = skill ? config.profiles[skill] : undefined;
 		const section = profile && skill ? `${text}\n\n${profileNote(skill, profile, config)}` : text;
 		sections[SECTION] = section;
-		// The policy text names the `Agent` tool, so that tool is declared for this run.
+		// The policy text names the `Agent` tool, so that tool is declared while the policy is on.
 		const active = pi.getActiveTools();
-		if (!active.includes(TOOL)) pi.setActiveTools([...active, TOOL]);
+		if (!active.includes(TOOL)) {
+			pi.setActiveTools([...active, TOOL]);
+			activated = true;
+		}
 		// Appending the section to event.systemPrompt preserves an earlier handler's replacement text.
 		if (!event.systemPrompt.includes(section)) {
 			return { systemPrompt: `${event.systemPrompt}\n\n<${SECTION}>\n${section}\n</${SECTION}>` };

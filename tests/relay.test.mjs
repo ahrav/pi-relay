@@ -142,10 +142,17 @@ test("adds no section when the Agent tool is missing", async () => {
 	assert.equal(ctx.status.get("relay"), "relay: subagents is not loaded");
 });
 
-test("declares the Agent tool when it is registered and inactive", async () => {
-	const fake = await load({ tools: ["read", "Agent", "extra"], active: ["read", "extra"] });
-	await fake.fire("before_agent_start", startEvent(), createContext({ cwd: projectDir }));
-	assert.deepEqual(fake.activeTools(), ["read", "extra", "Agent"]);
+test("declares the Agent tool while the policy is on, and takes back only what it declared", async () => {
+	for (const active of [["read", "extra"], ["read", "extra", "Agent"]]) {
+		writeConfig(agentDir, {});
+		const fake = await load({ tools: ["read", "Agent", "extra"], active });
+		const ctx = createContext({ cwd: projectDir });
+		await fake.fire("before_agent_start", startEvent(), ctx);
+		assert.deepEqual(fake.activeTools(), ["read", "extra", "Agent"]);
+		await fake.commands.get("relay").handler("off", ctx);
+		await fake.fire("before_agent_start", startEvent(), ctx);
+		assert.deepEqual(fake.activeTools(), active);
+	}
 });
 
 test("applies the policy only to models that match the orchestrator patterns", async () => {

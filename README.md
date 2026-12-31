@@ -73,35 +73,20 @@ and cost.
 
 ```bash
 npm ci
-npm test            # extension tests and eval grader validation
+npm test            # extension tests
 npm run typecheck
 npm run bench       # load time, handler time, policy size
 ```
 
-`docs/spec.md` describes the design and the eval method.
+`docs/spec.md` describes the design.
 
 ## Evals
 
-The runner calls real models through pi and runs each one under a macOS
-sandbox that confines writes to the run's own directory.
+The runner, the suites and their graders lie on the branch `evals`, so that a
+host which installs this package gets the extension alone. To go there:
 
 ```bash
-cp evals/arms.example.json evals/arms.json     # then name your models
-
-# Build a fixture of real bugs from a public repository (needs git, gh, npm or uv).
-node evals/backlog/build.mjs --repo eslint --fixture ~/relay-work/fixtures/eslint
-
-# Run one arm on the train bundles, then summarize.
-node evals/run.mjs --out ~/relay-runs/first --work-dir ~/relay-work \
-  --suite backlog --fixture ~/relay-work/fixtures/eslint \
-  --arms relay --cases bundles --split train --modes audit
-node evals/report.mjs ~/relay-runs/first
+git worktree add ../pi-relay-evals origin/evals && cd ../pi-relay-evals && npm ci
 ```
 
-`--work-dir` holds every run's files and must be outside the system temp
-directory. Keep `--out` outside this repository.
-
-The runner limits its own load. `--max-slots` (default 4) is the number of
-agents that run at once, and every run is at background priority. A run reaches
-the network only through the hosts named with `--egress-allow`, for example
-`--egress-allow 'bedrock-runtime.*.amazonaws.com' --aws-profile <profile>`.
+Its README says how to run them.

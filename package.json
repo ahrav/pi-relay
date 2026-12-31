@@ -30,9 +30,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "bench": "node scripts/bench.mjs",
-    "eval": "node evals/run.mjs",
-    "eval:validate": "node evals/validate.mjs"
+    "bench": "node scripts/bench.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"
