@@ -173,6 +173,7 @@ test("removes a section left by an earlier run when the policy turns off", async
 
 test("/relay sets the session mode, records it, and restores it from the branch", async () => {
 	const fake = await load();
+	writeConfig(agentDir, { mode: "off" });
 	const ctx = createContext({ cwd: projectDir });
 	await fake.commands.get("relay").handler("always", ctx);
 	assert.deepEqual(fake.entries, [{ type: "custom", customType: "relay-mode", data: { mode: "always" } }]);

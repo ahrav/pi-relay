@@ -31,8 +31,9 @@ Turn the policy on in `~/.pi/agent/relay.json`, then start a session or run `/re
 ## Use
 
 The policy is `off` until `mode` in `~/.pi/agent/relay.json` says `auto` or `always`.
-pi-relay looks at that file as pi loads it: at the start of pi, at `/new`, `/resume` and
-`/fork`, and at `/reload`.
+pi-relay looks at that file as pi loads it: at the start of pi, at `/reload`, and where
+another session takes the place of the open one, by `/new`, `/resume`, `/fork`, `/clone`
+or `/import`.
 
 **Where the file says `off`, is absent or does not read,** the session is the one that it
 is without this package: the same system prompt, tools, roles, footer and files. The
@@ -54,12 +55,12 @@ the session ends.
 
 What a change of the mode does:
 
-- `/relay auto` and `/relay always` turn nothing on while the file says `off`, also in a
-  session that chose a mode earlier. They name the file.
-- A file that goes to `auto` or `always` reaches an open session when that loads again, by
-  `/reload`, or by `/new`, `/resume` or `/fork`.
+- In a session that loaded with `off`, `/relay auto` and `/relay always` turn nothing on and
+  name the file, also where the session chose a mode earlier. In one that loaded with the
+  policy on they count, also where the file or a project's file says `off` by now.
+- A file that goes to `auto` or `always` reaches an open session when that loads again.
 - A session that loaded with the policy on loses the policy text at its next prompt, when
-  the file, a project's file or `/relay` says `off`. It keeps the role `focus`, the
+  the file, a project's file or `/relay` goes to `off`. It keeps the role `focus`, the
   dispatch log and an `Agent` tool that the policy activated until it loads again.
 - Loading again with `off` in the file takes the role `focus` away. A child of that role
   that waits in line, or that is to go on later, then fails with `No role is called

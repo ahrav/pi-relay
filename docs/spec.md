@@ -33,8 +33,8 @@ which starts the children, enforces the model allowlist, and reports child usage
 | Activation | The section is present when the mode is `auto` or `always`, `Agent` is registered, and the session model matches `orchestrators`. In a child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
 | Off | The default. The extension reads the user's `relay.json` as pi loads it, and decides once. While the file says `off`, is absent or does not read, it registers `/relay`, which only answers, and no handler or listener of the rows above. A file that does not read adds one `session_start` handler, which shows the warning. So the prompt, the tools, the roles, the footer and the files are those of a session without the extension. |
 
-The decision at load gives up three things. `/relay auto` turns nothing on while the file
-says `off`. A file that goes to on reaches an open session when that loads again. A file
+The decision at load has a cost. In a session that loaded with `off`, `/relay auto` turns
+nothing on. A file that goes to on reaches an open session when that loads again. A file
 that goes to `off` takes the policy text from an open session at its next prompt, and the
 role and the dispatch log when it loads again.
 
@@ -118,7 +118,7 @@ Checked against pi 1.12.0 and subagents 0.1.0:
 - `pi.events` runs a listener before `emit` returns, so a directory added to
   `subagents:roles` is there when the emitter reads it.
 - pi loads each extension anew for `/reload` and for each session that replaces
-  another: `/new`, `/resume`, `/fork` and an import.
+  another: `/new`, `/resume`, `/fork`, `/clone` and `/import`.
 - `subagents:ended` names no session, and sessions of one process can share an event
   bus. The README asks for a bus of its own for each session.
 - `AgentSessionRuntime.dispose()` emits `session_shutdown`, and `AgentSession.dispose()`
