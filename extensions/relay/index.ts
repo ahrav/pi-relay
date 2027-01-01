@@ -42,7 +42,7 @@ export default function relay(pi: ExtensionAPI) {
 	const agentDir = getAgentDir();
 	const notices: string[] = [];
 	const configs = new ConfigLoader((message) => notices.push(message));
-	// The user's file decides as the extension loads. While it says off, is absent or does not read, no event reaches this package, and `/relay` only answers.
+	// The user's file decides as the extension loads. While it says off, is absent or does not read, `/relay` only answers, and the one handler is the warning on a file that does not read.
 	const atLoad = configs.load(agentDir, "", false);
 	if (atLoad.mode === "off") {
 		const [broken] = notices;

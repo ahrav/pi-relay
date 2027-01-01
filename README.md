@@ -64,8 +64,12 @@ What a change of the mode does:
   dispatch log and an `Agent` tool that the policy activated until it loads again.
 - Loading again with `off` in the file takes the role `focus` away. A child of that role
   that waits in line, or that is to go on later, then fails with `No role is called
-  "focus"`. Let such children end first, or keep the policy on for them. This holds for
-  the first load of this version too, since the one before it gave the role in each mode.
+  "focus"`. Let such children end first, or keep the policy on for them.
+
+The version before this one gave the role in each mode and left its line in the footer.
+So at the first `/reload` into this version with `off` in the file, the last point holds
+too, and a client of `--mode rpc` that keeps the footer can show the old line until it
+starts anew.
 
 ## Configure
 
