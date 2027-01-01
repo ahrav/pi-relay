@@ -1,5 +1,5 @@
-import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
 
@@ -11,7 +11,6 @@ export interface SkillProfile {
 }
 
 export interface RelayConfig {
-	/** `off` until a config file or `/relay` turns the policy on, so a session that lacks the file of its user gets no policy. */
 	mode: RelayMode;
 	/** Patterns over `provider/model-id`, with `*` as a wildcard. The policy applies when the session model matches one. An empty list matches every model. */
 	orchestrators: string[];
@@ -70,9 +69,8 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 				if (entry === null || typeof entry !== "object" || Array.isArray(entry)) fail(field, "an object");
 				const profiles: Record<string, SkillProfile> = {};
 				for (const [skill, profile] of Object.entries(entry as Record<string, unknown>)) {
-					if (profile === null || typeof profile !== "object" || Array.isArray(profile)) fail(`profiles.${skill}`, "an object");
-					const { agent, maxParallel, ...rest } = profile as Record<string, unknown>;
-					for (const field of Object.keys(rest)) throw new Error(`${source}: unknown field profiles.${skill}.${field}`);
+					if (profile === null || typeof profile !== "object") fail(`profiles.${skill}`, "an object");
+					const { agent, maxParallel } = profile as Record<string, unknown>;
 					if (agent !== undefined && (typeof agent !== "string" || agent === "")) fail(`profiles.${skill}.agent`, "a non-empty string");
 					if (maxParallel !== undefined && (!Number.isInteger(maxParallel) || (maxParallel as number) < 1)) fail(`profiles.${skill}.maxParallel`, "a positive integer");
 					profiles[skill] = { agent: agent as string | undefined, maxParallel: maxParallel as number | undefined };
@@ -87,82 +85,17 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 	return out;
 }
 
-const NAME = /^[\p{L}\p{M}\p{N}.:_-]{1,64}$/u;
-const FOLDER = /^[\p{L}\p{M}\p{N}./_-]{1,200}$/u;
-const MOVE = ". Another one belongs in relay.json of the agent directory";
-const shown = (value: string) => JSON.stringify(value.length > 80 ? `${value.slice(0, 80)}…` : value);
-
-/**
- * Holds a project's file to what a repository may say. Its values stand in the policy text, which speaks in the user's name, so each is a name or a
- * folder of the project, and none is a file of the user or a sentence.
- */
-function checkProject(value: Partial<RelayConfig>) {
-	if (value.policyPath !== undefined) throw new Error("policyPath belongs in relay.json of the agent directory");
-	const profiles = Object.entries(value.profiles ?? {});
-	for (const [what, name] of [["worker", value.worker], ...profiles.map(([skill]) => ["skill", skill]), ...profiles.map(([, { agent }]) => ["agent", agent])])
-		if (name !== undefined && !NAME.test(name)) throw new Error(`the ${what} ${shown(name)} is no name of 1 to 64 letters, digits and . : _ -${MOVE}`);
-	const dir = value.briefDir;
-	if (dir !== undefined && (!FOLDER.test(dir) || dir.startsWith("/") || dir.split("/").includes("..")))
-		throw new Error(`briefDir ${shown(dir)} is no folder below the project, of 1 to 200 letters, digits and . / _ -${MOVE}`);
-}
-
-/** Whether a path lies below the project, both without links. */
-function isBelow(project: string, path: string): boolean {
-	const way = relative(project, path);
-	return way.split(sep)[0] !== ".." && !isAbsolute(way);
-}
-
-function isSame(a: string, b: string): boolean {
-	try {
-		return realpathSync(a) === realpathSync(b);
-	} catch {
-		return false;
-	}
-}
-
-/** Why the briefs of a project cannot go to `dir`, or nothing. The session makes what is absent of it. */
-function folderFault(project: string, dir: string): string {
-	const why = `briefDir ${shown(dir)} is no folder below the project, or a link leads out of it`;
-	try {
-		let at = realpathSync(project);
-		for (const part of dir.split("/")) {
-			at = join(at, part);
-			if (lstatSync(at, { throwIfNoEntry: false }) === undefined) return "";
-			if (!statSync(at).isDirectory() || !isBelow(realpathSync(project), realpathSync(at))) return why;
-		}
-		return "";
-	} catch {
-		return why;
-	}
-}
-
 interface CachedFile {
-	/** Undefined for a file that does not open. */
-	text: string | undefined;
-	/** Undefined for a file that does not open, parse or validate. */
-	value: Partial<RelayConfig> | undefined;
-	/** The fault of the folder for briefs that was reported last. The folder can change while the file stays as it is. */
-	folder?: string;
-}
-
-/** Whether nothing stands at the path, also where a folder of it is a file. A link that leads nowhere stands there. */
-function isAbsent(path: string): boolean {
-	try {
-		return lstatSync(path, { throwIfNoEntry: false }) === undefined;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "ENOTDIR";
-	}
+	mtimeMs: number;
+	value: Partial<RelayConfig>;
 }
 
 /**
- * Loads `relay.json` from the agent directory. Where the user turned the policy
- * on, by that file or by `/relay`, `.pi/relay.json` of a trusted project overrides
- * it field by field. pi asks nobody for trust where that file is all that a
- * repository brings, so the user alone turns the policy on and names the file
- * whose text goes into the prompt.
- * Each load reads the files and parses one only when its text changed. One that
- * stands there and fails to open, parse or validate is reported once per change,
- * and the mode is `off` until it reads, since it can be the one that said so.
+ * Loads `relay.json` from the agent directory and, in a trusted project, from
+ * `.pi/relay.json`. The project file is read while the user file turns the policy
+ * on, and overrides it field by field, `policyPath` excepted.
+ * A file is parsed again only when its modification time changes. A file that
+ * fails to open, parse or validate is reported once per change and contributes nothing.
  */
 export class ConfigLoader {
 	#cache = new Map<string, CachedFile>();
@@ -172,59 +105,36 @@ export class ConfigLoader {
 		this.#report = report;
 	}
 
-	/** `project` is the folder that a project's file belongs to. */
-	#read(path: string, project?: string): Partial<RelayConfig> | undefined {
-		let text: string | undefined;
-		let value: Partial<RelayConfig> | undefined;
-		let why = "";
+	#read(path: string, isProject = false): Partial<RelayConfig> {
+		let mtimeMs = -1; // Stays for a path that gives no time.
+		let value: Partial<RelayConfig> = {};
 		try {
-			// A repository can hold a link to any file of the user.
-			const file = project === undefined ? path : realpathSync(path);
-			if (project !== undefined && !isBelow(realpathSync(project), file)) throw new Error("it leads out of the project");
-			text = readFileSync(file, "utf8");
-		} catch (error) {
-			if (isAbsent(path)) {
+			const found = statSync(path, { throwIfNoEntry: false });
+			if (!found) {
 				this.#cache.delete(path);
 				return {};
 			}
-			why = error instanceof Error ? error.message : String(error);
-		}
-		const cached = this.#cache.get(path);
-		if (cached && cached.text === text) return cached.value;
-		try {
-			if (text !== undefined) value = validateConfig(JSON.parse(text), path);
-			if (project !== undefined && value) checkProject(value);
+			mtimeMs = found.mtimeMs;
+			const cached = this.#cache.get(path);
+			if (cached?.mtimeMs === mtimeMs) return cached.value;
+			value = validateConfig(JSON.parse(readFileSync(path, "utf8")), path);
+			if (isProject && value.policyPath !== undefined) {
+				delete value.policyPath;
+				this.#report(`${path}: policyPath is passed over, since the user's relay.json alone names a policy file`);
+			}
 		} catch (error) {
-			value = undefined;
-			why = error instanceof Error ? error.message : String(error);
+			const message = error instanceof Error ? error.message : String(error);
+			if (this.#cache.get(path)?.mtimeMs !== mtimeMs) this.#report(message.includes(path) ? message : `${path}: ${message}`);
 		}
-		if (!value) this.#report(`${why.startsWith(path) ? why : `${path}: ${why}`}. It counts as mode off until it reads.`);
-		this.#cache.set(path, { text, value });
+		this.#cache.set(path, { mtimeMs, value });
 		return value;
 	}
 
-	#readProject(agentDir: string, cwd: string): Partial<RelayConfig> | undefined {
-		const path = join(cwd, ".pi", "relay.json");
-		// The agent directory can be the `.pi` of the project. Its file is the user's then.
-		if (isSame(agentDir, dirname(path))) return {};
-		const value = this.#read(path, cwd);
-		if (value?.briefDir === undefined) return value;
-		const fault = folderFault(cwd, value.briefDir);
-		const cached = this.#cache.get(path);
-		if (cached && cached.folder !== fault) {
-			cached.folder = fault;
-			if (fault) this.#report(`${path}: ${fault}. It counts as mode off until it is mended.`);
-		}
-		return fault ? undefined : value;
-	}
-
-	/** `chosen` is the mode that `/relay` set in the session, ahead of the files. */
-	load(agentDir: string, cwd: string, projectTrusted: boolean, chosen?: RelayMode): RelayConfig {
-		const user = this.#read(join(agentDir, "relay.json"));
-		const usersMode = chosen ?? (user ? (user.mode ?? DEFAULT_CONFIG.mode) : "off");
-		const project = projectTrusted && usersMode !== "off" ? this.#readProject(agentDir, cwd) : {};
-		const mode = chosen ?? (project ? (project.mode ?? usersMode) : "off");
-		return { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user?.profiles, ...project?.profiles }, mode };
+	load(agentDir: string, cwd: string, projectTrusted: boolean): RelayConfig {
+		const user = { ...DEFAULT_CONFIG, ...this.#read(join(agentDir, "relay.json")) };
+		// pi takes a clone that brings this file alone for trusted without asking, so the user alone turns the policy on and names a file whose text goes into the prompt.
+		const project = projectTrusted && user.mode !== "off" ? this.#read(join(cwd, ".pi", "relay.json"), true) : {};
+		return { ...user, ...project, profiles: { ...user.profiles, ...project.profiles } };
 	}
 }
 
