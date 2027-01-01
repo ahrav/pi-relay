@@ -9,7 +9,7 @@ of sessions on an orchestrator model. `docs/spec.md` is the design.
 | `extensions/relay/config.ts` | `relay.json` loading, validation, model patterns |
 | `extensions/relay/policy.ts`, `policy.md` | Policy template and rendering |
 | `agents/focus.md` | The role the subagents package runs for one piece |
-| `tests/` | Extension tests with a fake `pi`, and those of a reload in a session of real pi |
+| `tests/` | Extension tests with a fake `pi`, and with sessions of real pi |
 | `scripts/bench.mjs` | Load time, handler time, policy size |
 | `evals/policy/v2/` | The policy variant that is packaged, at the path that hosts name in `policyPath` |
 
@@ -23,9 +23,9 @@ it to measure a change.
   a handler, run `npm run bench`.
 - Never stash or discard working changes. Preserve concurrent user edits.
 - The extension makes no model call and registers nothing in a
-  child process. Where nothing turned the policy on in a session, it leaves the
-  prompt, the tools, the roles and the footer as they are and writes no record
-  in the dispatch log. Tests cover each of these.
+  child process. Where the user's `relay.json` does not turn the policy on as pi
+  loads the extension, it registers `/relay` alone, with one warning beside it for a
+  file that does not read. Tests cover each of these.
 - `extensions/relay/policy.md` and `agents/focus.md` change only through an
   eval on the branch `evals`: run the candidate as a policy variant on the train
   bundles, check it on val, and copy the kept variant into the package and into
