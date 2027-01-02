@@ -185,7 +185,7 @@ test("picks up a config change without a reload", async () => {
 
 /**
  * Writes a file and gives it one fixed modification time, as a tool that keeps the time does.
- * The tests below replace a value with one of the same length, so the text alone differs.
+ * The tests below change the text and keep its size and its modification time.
  */
 function writeKeepingTime(path, text) {
 	writeFileSync(path, text);
