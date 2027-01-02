@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { RelayConfig, RelayMode, SkillProfile } from "./config.ts";
 
 const WHEN: Record<Exclude<RelayMode, "off">, string> = {
@@ -25,20 +25,8 @@ export function profileNote(skill: string, profile: SkillProfile, config: RelayC
 	return `Relay profile for the \`${skill}\` skill: run each lane of this skill as a \`${profile.agent ?? config.worker}\` child, at most ${profile.maxParallel ?? config.maxParallel} at a time.`;
 }
 
-/** Reads a template file and reads it again only when its modification time changes. */
-export class TemplateCache {
-	#path = "";
-	#mtimeMs = -1;
-	#text = "";
-
-	read(path: string): string {
-		if (!existsSync(path)) throw new Error(`relay policy template not found: ${path}`);
-		const mtimeMs = statSync(path).mtimeMs;
-		if (path !== this.#path || mtimeMs !== this.#mtimeMs) {
-			this.#text = readFileSync(path, "utf8");
-			this.#path = path;
-			this.#mtimeMs = mtimeMs;
-		}
-		return this.#text;
-	}
+/** The current text of a template file. */
+export function readTemplate(path: string): string {
+	if (!existsSync(path)) throw new Error(`relay policy template not found: ${path}`);
+	return readFileSync(path, "utf8");
 }
