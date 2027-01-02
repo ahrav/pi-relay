@@ -25,11 +25,11 @@ which starts the children, enforces the model allowlist, and reports child usage
 |---|---|
 | Policy section | A `before_agent_start` handler sets the `relay` entry of `systemPromptOptions.sections`. The text authorizes delegation, states when to split a request, and defines the brief. pi sends only changed sections, so switching the policy on or off keeps the cached prompt prefix on models that accept system messages mid-conversation. |
 | Policy template | `extensions/relay/policy.md`, with `{{when}}`, `{{worker}}`, `{{maxParallel}}`, and `{{briefDir}}`. `policyPath` in the config names a replacement file. |
-| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles`. Its model is set in `subagents.json` under `roles.focus`. |
+| Worker agent | `agents/focus.md`, added to the role directories when the subagents package emits `subagents:roles`. With the mode at `off` it is added only for a session that has a child of that role, since a child looks its role up again when it leaves the line and when it goes on. The session entry `relay-child`, written at the first `subagents:begun` of the role, and the `subagents` entries of the children say so. Its model is set in `subagents.json` under `roles.focus`. |
 | Tool activation | When `Agent` is registered and inactive, the handler activates it for the run. |
 | Skill profiles | `profiles` maps a skill name to an agent and a parallel limit. A `/skill:<name>` prompt adds the profile note to that run's section. A `read` of a profiled `SKILL.md` gets the note appended to the tool result. |
 | Commands | `/relay off`, `/relay auto`, `/relay always`, `/relay status`. The choice is stored in the session and restored on resume. The footer shows the mode and the worker. |
-| Dispatch log | Each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. |
+| Dispatch log | While the mode is not `off`, each `subagents:ended` event appends one JSON line to `<agent dir>/relay/dispatch.jsonl`: time, session, duration, and the child's name, role, model, turns, cost, and exit code. The session comes from `session_start`, or from `ctx` of a `subagents:roles` event ahead of it, as when a resume ends an interrupted pass. |
 | Activation | The section is present when the mode is `auto` or `always`, `Agent` is registered, and the session model matches `orchestrators`. In a child process (`PI_SUBAGENT_CHILD=1`) the extension registers nothing. |
 
 ### Configuration
@@ -38,6 +38,19 @@ which starts the children, enforces the model allowlist, and reports child usage
 trusted project. An open session reads a config file, and the `policyPath`
 template, each time it uses one, so it follows an edit that keeps the file's
 modification time.
+
+A project's file is held to more, since pi trusts a project without a question
+when `relay.json` is all that it brings:
+
+- It is opened once. The open file is compared with the one that stands inside
+  the project, and the text comes from the open file.
+- Without the user's own word for the project, each value that enters the prompt
+  is a plain name, and `policyPath` is refused. The word is a saved decision in
+  `trust.json`, or a yes to a project that has resources pi asks about.
+- `briefDir` is a folder inside the project, or a new one below such a folder.
+- A file that stands there and fails a rule, or fails to open, parse, or
+  validate, counts as `{ "mode": "off" }`. A project whose `.pi` is a regular
+  file has no such file.
 
 ```json
 {
@@ -63,7 +76,7 @@ The worker model is named in `<agent dir>/subagents.json`:
 
 - The extension makes no model call.
 - `before_agent_start` reads the config files, and the policy template when
-  the policy is active. Successive reads of the same text reuse the parsed
+  the policy is active. Successive reads of the same user file reuse the parsed
   config. Every other handler returns after a name comparison for events it
   does not handle.
 - The packaged policy section stays under 1,800 characters. A test enforces it.
@@ -76,7 +89,8 @@ The worker model is named in `<agent dir>/subagents.json`:
 - `tests/relay.test.mjs`: the extension against a fake `pi`. It covers the
   section text, activation rules, tool activation, modes and their
   persistence, config precedence, validation, reload, the template override,
-  skill profiles, the dispatch log, and inertness in a child process.
+  skill profiles, the rules for a project's file, the role and the dispatch log
+  at `off`, and inertness in a child process.
 - `tests/pieces.test.mjs`: `evals/validate.mjs`, which proves every toolkit
   grader.
 

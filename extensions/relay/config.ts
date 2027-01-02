@@ -98,7 +98,7 @@ const FOLDER = /^(?=.{1,100}$)[\p{L}\p{M}\p{N}._/-]+(?: [\p{L}\p{M}\p{N}._/-]+){
 /** Throws unless each value of a project's file that can enter the prompt is a plain name. */
 function checkNames({ worker, briefDir, policyPath, profiles = {} }: Partial<RelayConfig>) {
 	const need = (ok: boolean, what: string, rule: string) => {
-		if (!ok) throw new Error(`${what} ${rule}. Save your trust in this project with /trust and restart pi, or set it in relay.json of the agent directory`);
+		if (!ok) throw new Error(`${what} ${rule}. Save your trust in this project with /trust, or set it in relay.json of the agent directory`);
 	};
 	const name = (what: string, value: string | undefined) => need(value === undefined || NAME.test(value), what, "is not a plain name (up to 64 letters, digits, and . _ : -)");
 	need(policyPath === undefined, "policyPath", "names a text for the prompt");

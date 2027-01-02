@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -408,7 +408,6 @@ test("takes the text from the file that it checked when a link replaces it in be
 	writeFileSync(outside, JSON.stringify({ worker: "outside" }));
 	writeConfig(join(projectDir, ".pi"), { worker: "inside" });
 	const { ConfigLoader } = await import("../extensions/relay/config.ts");
-	const { spawn } = await import("node:child_process");
 	const swap = `const fs = require("node:fs"); const [path, outside] = process.argv.slice(1); const text = JSON.stringify({ worker: "inside" });
 		for (;;) { fs.symlinkSync(outside, path + ".a"); fs.renameSync(path + ".a", path); fs.writeFileSync(path + ".b", text); fs.renameSync(path + ".b", path); }`;
 	const child = spawn(process.execPath, ["-e", swap, path, outside], { stdio: "ignore" });
@@ -487,7 +486,6 @@ test("counts a project as off while its file does not read, and follows it again
 });
 
 test("counts a file behind a folder that cannot be searched as broken", { skip: process.getuid?.() === 0 }, async () => {
-	const { chmodSync } = await import("node:fs");
 	writeConfig(join(projectDir, ".pi"), { mode: "off" });
 	const fake = await load();
 	chmodSync(join(projectDir, ".pi"), 0);
@@ -537,8 +535,12 @@ test("off takes the role and the log away in an open session, and auto brings bo
 	assert.deepEqual(offered(), [1, 1]);
 	await fake.commands.get("relay").handler("off", ctx);
 	assert.deepEqual(offered(), [0, 1]);
+	// The user's /relay stands ahead of each file, a broken one too.
+	writeFileSync(join(projectDir, ".pi", "relay.json"), "{");
 	await fake.commands.get("relay").handler("auto", ctx);
 	assert.deepEqual(offered(), [1, 2]);
+	assert.match((await promptIn(fake)).section, /"focus"/);
+	rmSync(join(projectDir, ".pi", "relay.json"));
 
 	const byFile = await load();
 	const other = createContext({ cwd: projectDir, branch: byFile.entries });
