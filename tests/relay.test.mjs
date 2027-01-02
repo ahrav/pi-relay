@@ -183,7 +183,10 @@ test("picks up a config change without a reload", async () => {
 	assert.match(afterChange.systemPromptOptions.sections.relay, /`subagent_type: "second"`/);
 });
 
-/** Writes a file and gives it one fixed modification time, as a tool that keeps the time does. */
+/**
+ * Writes a file and gives it one fixed modification time, as a tool that keeps the time does.
+ * The tests below replace a value with one of the same length, so the text alone differs.
+ */
 function writeKeepingTime(path, text) {
 	writeFileSync(path, text);
 	const stamp = new Date("2026-01-01T00:00:00Z");
@@ -201,8 +204,8 @@ test("picks up a config change that keeps the file's modification time", async (
 		return event.systemPromptOptions.sections.relay;
 	};
 	assert.match(await section(), /`subagent_type: "first"`/);
-	writeKeepingTime(path, JSON.stringify({ worker: "second" }));
-	assert.match(await section(), /`subagent_type: "second"`/);
+	writeKeepingTime(path, JSON.stringify({ worker: "third" }));
+	assert.match(await section(), /`subagent_type: "third"`/);
 	assert.equal(ctx.notifications.length, 0);
 
 	writeKeepingTime(path, "{");
@@ -212,8 +215,8 @@ test("picks up a config change that keeps the file's modification time", async (
 	writeKeepingTime(path, "[]");
 	await section();
 	assert.equal(ctx.notifications.length, 2);
-	writeKeepingTime(path, JSON.stringify({ worker: "third" }));
-	assert.match(await section(), /`subagent_type: "third"`/);
+	writeKeepingTime(path, JSON.stringify({ worker: "fifth" }));
+	assert.match(await section(), /`subagent_type: "fifth"`/);
 	assert.equal(ctx.notifications.length, 2);
 });
 
@@ -229,17 +232,17 @@ test("reports a config that cannot be read once", async () => {
 
 test("picks up a template change that keeps the file's modification time", async () => {
 	const path = join(agentDir, "my-policy.md");
-	writeKeepingTime(path, "First policy.");
+	writeKeepingTime(path, "Policy A.");
 	writeConfig(agentDir, { policyPath: "my-policy.md" });
 	const fake = await load();
 	const ctx = createContext({ cwd: projectDir });
 	const before = startEvent();
 	await fake.fire("before_agent_start", before, ctx);
-	assert.equal(before.systemPromptOptions.sections.relay, "First policy.");
-	writeKeepingTime(path, "Second policy.");
+	assert.equal(before.systemPromptOptions.sections.relay, "Policy A.");
+	writeKeepingTime(path, "Policy B.");
 	const afterChange = startEvent();
 	await fake.fire("before_agent_start", afterChange, ctx);
-	assert.equal(afterChange.systemPromptOptions.sections.relay, "Second policy.");
+	assert.equal(afterChange.systemPromptOptions.sections.relay, "Policy B.");
 });
 
 test("uses a policy template from policyPath, relative to the agent directory", async () => {
