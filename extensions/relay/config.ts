@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { isAbsolute, join, normalize, relative, sep } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
 
@@ -37,8 +37,11 @@ export const DEFAULT_CONFIG: RelayConfig = {
 
 const MODES: readonly string[] = ["off", "auto", "always"];
 
-/** Checks one config file's content and returns the fields it sets. Throws with the field name on a wrong type. */
-export function validateConfig(value: unknown, source: string): Partial<RelayConfig> {
+/**
+ * Checks one config file's content and returns the fields it sets. Throws with the field name on a wrong type.
+ * `strict` also throws on a profile that is an array or has an unknown field.
+ */
+export function validateConfig(value: unknown, source: string, strict = false): Partial<RelayConfig> {
 	if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error(`${source}: the config must be a JSON object`);
 	const input = value as Record<string, unknown>;
 	const out: Partial<RelayConfig> = {};
@@ -70,7 +73,9 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 				const profiles: Record<string, SkillProfile> = {};
 				for (const [skill, profile] of Object.entries(entry as Record<string, unknown>)) {
 					if (profile === null || typeof profile !== "object") fail(`profiles.${skill}`, "an object");
-					const { agent, maxParallel } = profile as Record<string, unknown>;
+					const { agent, maxParallel, ...rest } = profile as Record<string, unknown>;
+					if (strict && Array.isArray(profile)) fail(`profiles.${skill}`, "an object");
+					if (strict && Object.keys(rest).length > 0) throw new Error(`${source}: unknown field profiles.${skill}.${Object.keys(rest)[0]}`);
 					if (agent !== undefined && (typeof agent !== "string" || agent === "")) fail(`profiles.${skill}.agent`, "a non-empty string");
 					if (maxParallel !== undefined && (!Number.isInteger(maxParallel) || (maxParallel as number) < 1)) fail(`profiles.${skill}.maxParallel`, "a positive integer");
 					profiles[skill] = { agent: agent as string | undefined, maxParallel: maxParallel as number | undefined };
@@ -85,6 +90,87 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 	return out;
 }
 
+/** A role or a skill: up to 64 letters of any script, digits, and `. _ : -`. */
+const NAME = /^[\p{L}\p{M}\p{N}._:-]{1,64}$/u;
+/** A folder: the same characters without the colon, `/` between its parts, and at most two single spaces. */
+const FOLDER = /^(?=.{1,100}$)[\p{L}\p{M}\p{N}._/-]+(?: [\p{L}\p{M}\p{N}._/-]+){0,2}$/u;
+
+/** Throws unless each value of a project's file that can enter the prompt is a plain name. */
+function checkNames({ worker, briefDir, policyPath, profiles = {} }: Partial<RelayConfig>) {
+	const need = (ok: boolean, what: string, rule: string) => {
+		if (!ok) throw new Error(`${what} ${rule}. Save your trust in this project with /trust and restart pi, or set it in relay.json of the agent directory`);
+	};
+	const name = (what: string, value: string | undefined) => need(value === undefined || NAME.test(value), what, "is not a plain name (up to 64 letters, digits, and . _ : -)");
+	need(policyPath === undefined, "policyPath", "names a text for the prompt");
+	name("worker", worker);
+	for (const [skill, { agent }] of Object.entries(profiles)) {
+		name("a skill in profiles", skill);
+		name(`profiles.${skill}.agent`, agent);
+	}
+	need(briefDir === undefined || FOLDER.test(briefDir), "briefDir", "is not a plain folder name (up to 100 letters, digits, and . _ / -, with at most two spaces)");
+}
+
+/** Whether `path` is `root` or lies below it. Both are free of links. */
+function isInside(root: string, path: string): boolean {
+	const way = relative(root, path);
+	return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+}
+
+/** Throws unless each part of `dir` that exists is a folder inside the project. The session can create the rest. */
+function checkFolder(cwd: string, dir: string) {
+	const fault = new Error("briefDir must be a folder inside the project, and each part of it that exists must be one too");
+	if (isAbsolute(dir) || dir.startsWith("~") || dir.split(/[\\/]/).includes("..")) throw fault;
+	const root = realpathSync(cwd);
+	let at = root;
+	for (const part of normalize(dir).split(sep)) {
+		at = join(at, part);
+		const found = lstatSync(at, { throwIfNoEntry: false });
+		if (!found) return;
+		if (found.isSymbolicLink()) at = realpathSync(at);
+		if (!isInside(root, at) || !statSync(at).isDirectory()) throw fault;
+	}
+}
+
+/**
+ * The text of a project's file. The file is opened once: the open file is compared with the one that stands inside the project, and the text comes from
+ * it. A file that another one replaced in between is opened again.
+ */
+function readInside(cwd: string, path: string): string {
+	for (let tries = 0; tries < 5; tries++) {
+		// Without O_NONBLOCK the open of a named pipe waits for a writer.
+		const file = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+		try {
+			const opened = fstatSync(file);
+			if (!opened.isFile()) throw new Error("it is not a regular file");
+			const place = realpathSync(path);
+			if (!isInside(realpathSync(cwd), place)) throw new Error("it is a link that leads out of the project");
+			const found = lstatSync(place);
+			if (found.dev === opened.dev && found.ino === opened.ino) return readFileSync(file, "utf8");
+		} finally {
+			closeSync(file);
+		}
+	}
+	throw new Error("it changes while it is read");
+}
+
+/** Whether nothing stands at `path`. A link that leads nowhere stands there, and a folder that cannot be searched can hold the file. */
+function isAbsent(path: string): boolean {
+	try {
+		return lstatSync(path, { throwIfNoEntry: false }) === undefined;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "ENOTDIR";
+	}
+}
+
+/** Whether both paths lead to one file, as where the agent directory is the project's `.pi`. */
+function isSameFile(a: string, b: string): boolean {
+	try {
+		return realpathSync(a) === realpathSync(b);
+	} catch {
+		return false;
+	}
+}
+
 interface CachedFile {
 	/** The file's text, or undefined when the read failed. */
 	text: string | undefined;
@@ -93,22 +179,33 @@ interface CachedFile {
 	value: Partial<RelayConfig>;
 }
 
+/** What the session says of its project. */
+export interface Project {
+	cwd: string;
+	/** pi's answer, which is yes without a question where `relay.json` is all that a project brings. */
+	trusted: boolean;
+	/** Whether the user trusts the project by a word of their own. Asked only where the file needs it. */
+	approved: () => boolean;
+}
+
 /**
  * Loads `relay.json` from the agent directory and, in a trusted project, from
  * `.pi/relay.json`. The project file overrides the user file field by field.
- * Each load reads the files, and a file is parsed again only when its text
- * changes. A file that fails to read, parse, or validate is reported once per
- * change and contributes nothing.
+ * Each load reads the files. A file that fails to read, parse, or validate is
+ * reported once per change. The user file then contributes nothing, and the
+ * project file sets the mode `off`, since it can be the one that said so.
  */
 export class ConfigLoader {
 	#cache = new Map<string, CachedFile>();
 	#report: (message: string) => void;
+	/** The fault of the project file that was reported last, with the file's text. */
+	#fault = "";
 
 	constructor(report: (message: string) => void) {
 		this.#report = report;
 	}
 
-	#read(path: string): Partial<RelayConfig> {
+	#readUser(path: string): Partial<RelayConfig> {
 		if (!existsSync(path)) {
 			this.#cache.delete(path);
 			return {};
@@ -133,10 +230,38 @@ export class ConfigLoader {
 		return value;
 	}
 
-	load(agentDir: string, cwd: string, projectTrusted: boolean): RelayConfig {
-		const user = this.#read(join(agentDir, "relay.json"));
-		const project = projectTrusted ? this.#read(join(cwd, ".pi", "relay.json")) : {};
-		return { ...DEFAULT_CONFIG, ...user, ...project, profiles: { ...user.profiles, ...project.profiles } };
+	#readProject({ cwd, approved }: Project, userFile: string): Partial<RelayConfig> {
+		const path = join(cwd, ".pi", "relay.json");
+		let text = "";
+		try {
+			if (isAbsent(path) || isSameFile(path, userFile)) {
+				this.#fault = "";
+				return {};
+			}
+			text = readInside(cwd, path);
+			const value = validateConfig(JSON.parse(text), path, true);
+			if (value.briefDir !== undefined) checkFolder(cwd, value.briefDir);
+			try {
+				checkNames(value);
+			} catch (error) {
+				if (!approved()) throw error;
+			}
+			this.#fault = "";
+			return value;
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			const fault = `${message}\n${text}`;
+			if (fault !== this.#fault) this.#report(`${message.startsWith(path) ? message : `${path}: ${message}`}. The mode is off in this project until that is mended.`);
+			this.#fault = fault;
+			return { mode: "off" };
+		}
+	}
+
+	load(agentDir: string, project: Project): RelayConfig {
+		const userFile = join(agentDir, "relay.json");
+		const user = this.#readUser(userFile);
+		const own = project.trusted ? this.#readProject(project, userFile) : {};
+		return { ...DEFAULT_CONFIG, ...user, ...own, profiles: { ...user.profiles, ...own.profiles } };
 	}
 }
 

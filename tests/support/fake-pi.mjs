@@ -50,7 +50,7 @@ export function createContext({ cwd, model = { provider: "prov", id: "big-model"
 		hasUI,
 		model,
 		isProjectTrusted: () => trusted,
-		sessionManager: { getBranch: () => branch, getSessionId: () => "session-1" },
+		sessionManager: { getBranch: () => branch, getEntries: () => branch, getSessionId: () => "session-1" },
 		ui: {
 			setStatus: (key, text) => (text === undefined ? status.delete(key) : status.set(key, text)),
 			notify: (message, level) => notifications.push({ message, level }),
