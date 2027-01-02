@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
+import { type ExtensionAPI, type ExtensionContext, getAgentDir, hasTrustRequiringProjectResources, ProjectTrustStore } from "@earendil-works/pi-coding-agent";
 import { ConfigLoader, matchesModel, type RelayConfig, type RelayMode } from "./config.ts";
 import { profileNote, readTemplate, renderPolicy } from "./policy.ts";
 
@@ -18,9 +18,15 @@ const SECTION = "relay";
 const MODE_ENTRY = "relay-mode";
 const MODES: readonly RelayMode[] = ["off", "auto", "always"];
 const TOOL = "Agent";
+/** The packaged role, and the session entry that says a child of that role was put in line. */
+const ROLE = "focus";
+const CHILD_ENTRY = "relay-child";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGED_TEMPLATE = join(HERE, "policy.md");
 const AGENTS_DIR = join(HERE, "..", "..", "agents");
+
+/** The directories of the `subagents:roles` event. `ctx` is the session that looks a role up, and comes ahead of this extension's own `session_start`. */
+type RoleDirs = string[] & { readonly ctx?: ExtensionContext };
 
 /** The fields this extension reads from the subagents package's `subagents:ended` event. */
 interface Ended {
@@ -47,7 +53,14 @@ export default function relay(pi: ExtensionAPI) {
 	/** Skill named by a `/skill:<name>` prompt, applied to the run that prompt starts. */
 	let pendingSkill: string | undefined;
 
-	const loadConfig = (ctx: ExtensionContext): RelayConfig => configs.load(agentDir, ctx.cwd, ctx.isProjectTrusted());
+	/** The session of this copy, from its `session_start` or from a role lookup ahead of that. */
+	let session: ExtensionContext | undefined;
+	let sessionId = "";
+	/** Whether pi had a reason to ask for trust in the project when the session began. Its yes is then a word of the user. */
+	let asked = false;
+
+	const loadConfig = (ctx: ExtensionContext): RelayConfig =>
+		configs.load(agentDir, { cwd: ctx.cwd, trusted: ctx.isProjectTrusted(), approved: () => asked || new ProjectTrustStore(agentDir).get(ctx.cwd) === true });
 	const effectiveMode = (config: RelayConfig): RelayMode => sessionMode ?? config.mode;
 	const modelName = (ctx: ExtensionContext): string => (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "");
 	const hasAgentTool = (): boolean => pi.getAllTools().some((tool) => tool.name === TOOL);
@@ -75,15 +88,33 @@ export default function relay(pi: ExtensionAPI) {
 		}
 	}
 
-	// The subagents package asks for role directories each time it looks up a role.
-	pi.events.on("subagents:roles", (dirs) => {
-		(dirs as string[]).push(AGENTS_DIR);
+	function begin(ctx: ExtensionContext) {
+		session = ctx;
+		sessionId = ctx.sessionManager.getSessionId();
+		asked = hasTrustRequiringProjectResources(ctx.cwd);
+		restoreMode(ctx);
+	}
+
+	/** Whether the session has a child of the packaged role, by this extension's entry or by the record that the subagents package keeps of each child. */
+	const hasChild = (ctx: ExtensionContext): boolean =>
+		ctx.sessionManager.getEntries().some((entry) => entry.type === "custom" && (entry.customType === CHILD_ENTRY || entry.customType === "subagents") && (entry.data as { role?: string } | undefined)?.role === ROLE);
+
+	// The subagents package asks for role directories each time it looks up a role: for a new child, and again when a child leaves the line or goes on.
+	// So with the mode at off the role stays in a session that has a child of that role, and is absent from any other.
+	pi.events.on("subagents:roles", (data) => {
+		const dirs = data as RoleDirs;
+		if (!session && dirs.ctx) begin(dirs.ctx);
+		if (session && effectiveMode(loadConfig(session)) === "off" && !hasChild(session)) return;
+		dirs.push(AGENTS_DIR);
 	});
 
-	let sessionId = "";
+	// A child in line has no record of the subagents package yet, and a reload can come before it starts.
+	pi.events.on("subagents:begun", (data) => {
+		if ((data as { role: string }).role === ROLE && session && !hasChild(session)) pi.appendEntry(CHILD_ENTRY, { role: ROLE });
+	});
+
 	pi.on("session_start", async (_event, ctx) => {
-		sessionId = ctx.sessionManager.getSessionId();
-		restoreMode(ctx);
+		begin(ctx);
 		showStatus(ctx, loadConfig(ctx));
 	});
 	pi.on("session_tree", async (_event, ctx) => {
@@ -133,8 +164,9 @@ export default function relay(pi: ExtensionAPI) {
 	// When the model reads the SKILL.md of a profiled skill, the profile note is appended to that tool result.
 	pi.on("tool_result", async (event, ctx) => {
 		if (event.toolName !== "read" || event.isError) return;
-		const path = (event.input as { path?: string } | undefined)?.path;
-		if (!path || basename(path) !== "SKILL.md") return;
+		const path = (event.input as { path?: unknown } | undefined)?.path;
+		// A `read` tool of another extension can take a list of paths.
+		if (typeof path !== "string" || basename(path) !== "SKILL.md") return;
 		const config = loadConfig(ctx);
 		const skill = basename(dirname(path));
 		const profile = config.profiles[skill];
@@ -142,8 +174,9 @@ export default function relay(pi: ExtensionAPI) {
 		return { content: [...event.content, { type: "text", text: `\n\n${profileNote(skill, profile, config)}` }] };
 	});
 
-	// Each finished pass of a child appends one record to the dispatch log.
+	// Each pass of a child that finishes while the mode is not off appends one record to the dispatch log.
 	pi.events.on("subagents:ended", (data) => {
+		if (session && effectiveMode(loadConfig(session)) === "off") return;
 		const ended = data as Ended;
 		const child = { name: ended.name, agent: ended.role, model: `${ended.model}:${ended.effort}`, exitCode: ended.state === "done" ? 0 : 1, turns: ended.turns, cost: ended.cost };
 		const record = { time: new Date().toISOString(), session: sessionId, cwd: ended.cwd, durationMs: ended.durationMs, failed: ended.state !== "done", children: [child] };

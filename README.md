@@ -30,10 +30,15 @@ The policy is on in `auto` mode after install.
 |---|---|
 | `/relay auto` | Delegate when a request holds two or more independent, substantial pieces |
 | `/relay always` | Delegate every substantial piece |
-| `/relay off` | Remove the policy from this session |
+| `/relay off` | Remove the policy from this session, and end its role and its log |
 | `/relay status` | Show the mode, the worker, and whether the policy is active |
 
 The footer shows `relay: <mode> → <worker>` while the policy is active.
+
+With the mode at `off`, by `/relay` or by a file, the packaged role `focus` is
+offered only in a session that already has a child of that role. Such a child
+can still start from the line or go on after a message. `dispatch.jsonl` gets
+no record.
 
 ## Configure
 
@@ -49,10 +54,30 @@ The footer shows `relay: <mode> → <worker>` while the policy is active.
 | `policyPath` | packaged policy | A policy template that replaces `extensions/relay/policy.md` |
 | `profiles` | `{}` | Skill name to `{ "agent", "maxParallel" }`: the agent and limit for that skill's lanes |
 
+### A project's file
+
+pi trusts a project without a question when `relay.json` is the only
+configuration the project brings. These rules apply to `.pi/relay.json`:
+
+- `worker`, the skills in `profiles`, and their `agent` are plain names: up to
+  64 letters of any script, digits, and `. _ : -`.
+- `briefDir` is up to 100 letters, digits, and `. _ / -`, with at most two
+  spaces. Each part that exists is a folder inside the project.
+- `policyPath` belongs in the user's file.
+- A link is followed when it stays inside the project.
+
+Your own trust lifts the rules on characters and on `policyPath`: a decision
+that `/trust` saved for the project or a folder above it, or pi's trust in a
+project that also brings settings or resources which pi asks about.
+
+A file that breaks a rule, or fails to open or parse, sets the mode `off` in
+that project and gives one warning. `/relay auto` and `/relay always` still
+turn the policy on for the session, with the values of the user's file.
+
 The policy text is a plain markdown template. Copy `extensions/relay/policy.md`,
 edit it, and point `policyPath` at the copy.
 
-Each finished pass of a child appends a record to
+Each pass of a child that finishes while the mode is `auto` or `always` appends a record to
 `~/.pi/agent/relay/dispatch.jsonl` with its name, role, model, turns, and cost.
 
 ## Develop
