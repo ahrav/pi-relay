@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { ConfigLoader, matchesModel, type RelayConfig, type RelayMode } from "./config.ts";
-import { profileNote, renderPolicy, TemplateCache } from "./policy.ts";
+import { profileNote, readTemplate, renderPolicy } from "./policy.ts";
 
 /**
  * pi-relay adds one section to the system prompt of a session whose model
@@ -42,7 +42,6 @@ export default function relay(pi: ExtensionAPI) {
 	const agentDir = getAgentDir();
 	const notices: string[] = [];
 	const configs = new ConfigLoader((message) => notices.push(message));
-	const templates = new TemplateCache();
 	/** Mode chosen with /relay in this session. It overrides the config's mode. */
 	let sessionMode: RelayMode | undefined;
 	/** Skill named by a `/skill:<name>` prompt, applied to the run that prompt starts. */
@@ -113,7 +112,7 @@ export default function relay(pi: ExtensionAPI) {
 		const templatePath = config.policyPath ? (isAbsolute(config.policyPath) ? config.policyPath : join(agentDir, config.policyPath)) : PACKAGED_TEMPLATE;
 		let text: string;
 		try {
-			text = renderPolicy(templates.read(templatePath), config, mode);
+			text = renderPolicy(readTemplate(templatePath), config, mode);
 		} catch (error) {
 			if (ctx.hasUI) ctx.ui.notify(`relay: ${error instanceof Error ? error.message : String(error)}`, "warning");
 			delete sections[SECTION];

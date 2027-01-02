@@ -35,7 +35,9 @@ which starts the children, enforces the model allowlist, and reports child usage
 ### Configuration
 
 `<agent dir>/relay.json`, overridden field by field by `.pi/relay.json` in a
-trusted project. A file is read again when its modification time changes.
+trusted project. An open session reads a config file, and the `policyPath`
+template, each time it uses one, so it follows an edit that keeps the file's
+modification time.
 
 ```json
 {
@@ -60,9 +62,10 @@ The worker model is named in `<agent dir>/subagents.json`:
 ## Performance budget
 
 - The extension makes no model call.
-- `before_agent_start` reads two file modification times and returns cached
-  text. Every other handler returns after a name comparison for events it does
-  not handle.
+- `before_agent_start` reads the config files, and the policy template when
+  the policy is active. Successive reads of the same text reuse the parsed
+  config. Every other handler returns after a name comparison for events it
+  does not handle.
 - The packaged policy section stays under 1,800 characters. A test enforces it.
 - `npm run bench` reports load time, handler time, and section size.
 

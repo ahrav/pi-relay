@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type RelayMode = "off" | "auto" | "always";
@@ -86,15 +86,19 @@ export function validateConfig(value: unknown, source: string): Partial<RelayCon
 }
 
 interface CachedFile {
-	mtimeMs: number;
+	/** The file's text, or undefined when the read failed. */
+	text: string | undefined;
+	/** The read's error message, empty when the read succeeded. */
+	failure: string;
 	value: Partial<RelayConfig>;
 }
 
 /**
  * Loads `relay.json` from the agent directory and, in a trusted project, from
  * `.pi/relay.json`. The project file overrides the user file field by field.
- * A file is parsed again only when its modification time changes. A file that
- * fails to parse or validate is reported once per change and contributes nothing.
+ * Each load reads the files, and a file is parsed again only when its text
+ * changes. A file that fails to read, parse, or validate is reported once per
+ * change and contributes nothing.
  */
 export class ConfigLoader {
 	#cache = new Map<string, CachedFile>();
@@ -109,16 +113,23 @@ export class ConfigLoader {
 			this.#cache.delete(path);
 			return {};
 		}
-		const mtimeMs = statSync(path).mtimeMs;
+		let text: string | undefined;
+		let failure = "";
+		try {
+			text = readFileSync(path, "utf8");
+		} catch (error) {
+			failure = (error as Error).message;
+		}
 		const cached = this.#cache.get(path);
-		if (cached?.mtimeMs === mtimeMs) return cached.value;
+		if (cached && cached.text === text && cached.failure === failure) return cached.value;
 		let value: Partial<RelayConfig> = {};
 		try {
-			value = validateConfig(JSON.parse(readFileSync(path, "utf8")), path);
+			if (text === undefined) throw new Error(failure);
+			value = validateConfig(JSON.parse(text), path);
 		} catch (error) {
 			this.#report(error instanceof Error ? error.message : String(error));
 		}
-		this.#cache.set(path, { mtimeMs, value });
+		this.#cache.set(path, { text, failure, value });
 		return value;
 	}
 
